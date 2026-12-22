@@ -2,6 +2,7 @@ import type { CompanyDetail } from '@shared/ipc-contract'
 import { ITEM_INFO } from '../../books/engine'
 import type { Contact, InvoiceLayout, Item } from '../../books/types'
 import { money, ukDate } from '../../books/ui'
+import { fmtForeign, formatRate } from '../../books/currency'
 
 /**
  * A printable sales or purchase document laid out with the company's invoice layout settings.
@@ -14,6 +15,9 @@ export function InvoiceDocument({ company, item, contact, layout, outstanding }:
   const isSale = info.contact === 'CUSTOMER'
   const isInvoice = item.kind === 'SI'
   const bank = isSale && (layout.accountNumber || layout.sortCode || layout.bankName)
+  const fx = item.fx
+  const fl = fx?.lines && fx.lines.length === item.lines.length ? fx.lines : null
+  const m = (gbp: number, foreign?: number) => (fx && fl && foreign !== undefined ? fmtForeign(fx.currency, foreign) : money(gbp))
   const qty = (q: number) => (q / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 })
   return (
     <div className="text-[12.5px] text-slate-900">
@@ -49,7 +53,7 @@ export function InvoiceDocument({ company, item, contact, layout, outstanding }:
       </div>
 
       {info.money ? (
-        <div className="text-[13px]">Amount: <b>{money(item.gross)}</b> via bank account {item.bankCode}</div>
+        <div className="text-[13px]">Amount: <b>{money(item.gross)}</b> via bank account {item.bankCode}{fx && <> ({fmtForeign(fx.currency, fx.gross)} at {formatRate(fx.rate)}{fx.gainLoss ? `, exchange ${fx.gainLoss > 0 ? 'gain' : 'loss'} ${money(Math.abs(fx.gainLoss))}` : ''})</>}</div>
       ) : (
         <table className="w-full border-collapse">
           <thead>
@@ -67,10 +71,10 @@ export function InvoiceDocument({ company, item, contact, layout, outstanding }:
               <tr key={i} className="border-b border-slate-200">
                 <td className="px-2 py-1">{l.description}</td>
                 <td className="num px-2 py-1 text-right">{qty(l.quantity)}</td>
-                <td className="num px-2 py-1 text-right">{money(l.unitPrice)}</td>
+                <td className="num px-2 py-1 text-right">{m(l.unitPrice, fl?.[i].unitPrice)}</td>
                 {vatOn && <td className="px-2 py-1 text-right">{l.vatCode}</td>}
-                <td className="num px-2 py-1 text-right">{money(l.net)}</td>
-                {vatOn && <td className="num px-2 py-1 text-right">{money(l.vat)}</td>}
+                <td className="num px-2 py-1 text-right">{m(l.net, fl?.[i].net)}</td>
+                {vatOn && <td className="num px-2 py-1 text-right">{m(l.vat, fl?.[i].vat)}</td>}
               </tr>
             ))}
           </tbody>
@@ -81,10 +85,11 @@ export function InvoiceDocument({ company, item, contact, layout, outstanding }:
         <div className="mt-2 flex justify-end">
           <table className="min-w-56">
             <tbody>
-              {vatOn && <tr><td className="pr-4 text-slate-500">Net total</td><td className="num text-right">{money(item.net)}</td></tr>}
-              {vatOn && <tr><td className="pr-4 text-slate-500">VAT</td><td className="num text-right">{money(item.vat)}</td></tr>}
-              <tr className="border-t-2 text-[14px] font-semibold" style={{ borderColor: accent }}><td className="pr-4 pt-1">{isInvoice ? 'Total due' : 'Total'}</td><td className="num pt-1 text-right">{money(item.gross)}</td></tr>
-              {outstanding !== undefined && outstanding !== item.gross && <tr><td className="pr-4 text-slate-500">Still to pay</td><td className="num text-right">{money(outstanding)}</td></tr>}
+              {vatOn && <tr><td className="pr-4 text-slate-500">Net total</td><td className="num text-right">{m(item.net, fx?.net)}</td></tr>}
+              {vatOn && <tr><td className="pr-4 text-slate-500">VAT</td><td className="num text-right">{m(item.vat, fx?.vat)}</td></tr>}
+              <tr className="border-t-2 text-[14px] font-semibold" style={{ borderColor: accent }}><td className="pr-4 pt-1">{isInvoice ? 'Total due' : 'Total'}</td><td className="num pt-1 text-right">{m(item.gross, fx?.gross)}</td></tr>
+              {fx && fl && <tr className="text-[11.5px] text-slate-500"><td className="pr-4">Sterling equivalent at {formatRate(fx.rate)}</td><td className="num text-right">{money(item.gross)}{vatOn ? ` (VAT ${money(item.vat)})` : ''}</td></tr>}
+              {!fx && outstanding !== undefined && outstanding !== item.gross && <tr><td className="pr-4 text-slate-500">Still to pay</td><td className="num text-right">{money(outstanding)}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -114,7 +119,7 @@ export function InvoiceDocument({ company, item, contact, layout, outstanding }:
             <span>From: {contact?.name}</span>
             <span>Account: {contact?.code}</span>
             <span>Invoice: {item.number}</span>
-            <span className="text-right">Amount: {money(item.gross)}</span>
+            <span className="text-right">Amount: {m(item.gross, fx?.gross)}</span>
           </div>
         </div>
       )}

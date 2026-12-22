@@ -35,6 +35,7 @@ keeps its data in a SQLite file instead.
 | Simulated bank feed, HMRC VAT and RTI submissions | ✅ demo only, nothing is sent |
 | Backup and restore (JSON), CSV import of customers, suppliers and products | ✅ |
 | Invoice layout (logo, colour, bank details, footer) and printable invoices | ✅ |
+| Multi-currency invoices, bills, receipts and payments with exchange gains and losses | ✅ |
 | Practice Mode tasks checked against your own entries | ✅ |
 
 Every figure comes from transactions posted in the company. The training company starts with empty

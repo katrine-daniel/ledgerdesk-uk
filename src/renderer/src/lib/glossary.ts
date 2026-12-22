@@ -257,5 +257,13 @@ export const GLOSSARY: Record<string, HelpTopic> = {
   invoiceLayout: {
     term: 'Invoice layout',
     what: 'The design used for printed invoices and credit notes: logo, colour, bank details for payment and footer. A VAT invoice must show the supplier\'s name, address and VAT number, an invoice number, the date, the customer, a description of each item, VAT rates and the VAT total.'
+  },
+  foreignCurrency: {
+    term: 'Foreign currency and exchange rates',
+    what: 'The books are kept in pounds sterling (the base currency). An invoice in euros or dollars is converted at the exchange rate on its date. The rate is how many units of the currency £1 buys, for example 1.15 euros.'
+  },
+  exchangeGainLoss: {
+    term: 'Exchange gain or loss',
+    what: 'The difference in pounds when a foreign invoice or bill is paid at a different exchange rate from the one it was booked at. Receiving more pounds than booked, or paying fewer, is a gain; the opposite is a loss. It is shown in the profit and loss account.'
   }
 }

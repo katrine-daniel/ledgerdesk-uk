@@ -50,6 +50,7 @@ const TASKS: Task[] = [
   { title: 'Print a training P60', how: 'Payroll → P45 and P60 → choose P60, an employee and the tax year, then Print.', page: 'payroll', pageTitle: 'Payroll (Training)', done: (d) => d.payRuns.length > 0 },
   { title: 'Import customers from a CSV file', how: 'Backup & Import → Import CSV → download the customer template, add two customers in a spreadsheet, save as CSV and import it.', page: 'backup-import', pageTitle: 'Backup & Import', done: (d) => d.contacts.some((c, i) => c.kind === 'CUSTOMER' && d.contacts.findIndex((x) => x.kind === 'CUSTOMER' && x.createdAt === c.createdAt) !== i) },
   { title: 'Design your invoice layout', how: 'Company → Invoice Layout → choose a colour, add a footer and save. Then open an invoice and click Print.', page: 'invoice-layout', pageTitle: 'Invoice Layout', done: (d) => d.invoiceLayout.footerText !== '' || d.invoiceLayout.accentColour !== '#1e3a5f' || d.invoiceLayout.logoDataUrl !== '' },
+  { title: 'Sell in euros and record an exchange difference', how: 'Set a customer\'s currency to EUR, raise an invoice in euros, then Currencies → Foreign invoices → Record receipt at a different rate.', page: 'currencies', pageTitle: 'Currencies', done: (d) => d.items.some((i) => !i.voided && !!i.fx?.gainLoss) },
   { title: 'Check the trial balance balances', how: 'Reports → Trial Balance. Debits must equal credits (and there must be entries).', page: 'reports', pageTitle: 'Reports', done: (d) => { const tb = trialBalance(d, '9999-12-31'); return tb.rows.length > 0 && tb.debit === tb.credit } }
 ]
 

@@ -138,6 +138,8 @@ export interface Contact {
   paymentTermsDays: number
   defaultAccount: string
   defaultVatCode: string
+  /** Trading currency; blank or GBP means sterling. */
+  currency?: string
   active: boolean
   createdAt: string
 }
@@ -180,6 +182,32 @@ export interface Item {
   opening?: boolean
   /** Credit raised to claim VAT bad debt relief on an unpaid invoice (6+ months overdue). */
   badDebtRelief?: boolean
+  /** Foreign currency details. The ledger amounts above are always in sterling. */
+  fx?: ForeignAmounts
+}
+
+/** A currency other than sterling. `rate` is units of the currency per £1, times 10,000 (1.1500 = 11500). */
+export interface Currency {
+  code: string
+  name: string
+  rate: number
+  updated: string
+  active: boolean
+}
+
+export interface ForeignAmounts {
+  currency: string
+  /** Exchange rate used, units per £1 times 10,000. */
+  rate: number
+  /** In the currency's minor units (cents). */
+  net: number
+  vat: number
+  gross: number
+  /** Invoices and bills: line values in the currency. */
+  lines?: { unitPrice: number; net: number; vat: number }[]
+  /** Receipts and payments: the invoice or bill settled, and the exchange gain (+) or loss (−) in pence. */
+  appliesTo?: string
+  gainLoss?: number
 }
 
 export interface Allocation {
@@ -475,5 +503,6 @@ export interface BooksData {
   reminders: CreditReminder[]
   vatSettings: VatSettings
   invoiceLayout: InvoiceLayout
+  currencies: Currency[]
   counters: Record<string, number>
 }

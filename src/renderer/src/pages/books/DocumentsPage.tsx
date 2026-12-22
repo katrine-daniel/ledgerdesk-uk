@@ -9,6 +9,7 @@ import type { BooksData, Contact, Item, ItemKind } from '../../books/types'
 import { DepartmentSelect, AccountSelect, BankSelect, ContactSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, moneyOrBlank, today, ukDate, useBooks } from '../../books/ui'
 import { PrintArea } from './print'
 import { InvoiceDocument } from './InvoiceDocument'
+import { contactCurrency, createForeignItem, fmtForeign, formatRate, parseRate, toGbp } from '../../books/currency'
 import { stockPosition } from '../../books/stock'
 import { qty as fmtQty } from './ProductsPage'
 
@@ -129,6 +130,17 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
   const blank = (c?: Contact): Line => ({ productId: '', description: '', quantity: '1', unitPrice: null, accountCode: c?.defaultAccount ?? (customer ? '4000' : '5000'), vatCode: company?.vatRegistered ? c?.defaultVatCode ?? 'S' : 'O' })
   const [lines, setLines] = useState<Line[]>([blank()])
   const vatOn = !!company?.vatRegistered
+  const cur = contactCurrency(contact)
+  const foreign = cur !== 'GBP' && !info.money
+  const [rateText, setRateText] = useState('')
+  const defaultRate = data.currencies.find((x) => x.code === cur)?.rate
+  let rate = 0
+  try {
+    rate = foreign ? parseRate(rateText || (defaultRate ? formatRate(defaultRate) : '')) : 0
+  } catch {
+    rate = 0
+  }
+  const fmt = (v: number) => (foreign ? fmtForeign(cur, v) : money(v))
 
   const calc = lines.map((l) => {
     const q = Math.round(Number(l.quantity) * 100)
@@ -170,12 +182,13 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
         })
         .filter(Boolean)
     : []
-  const overLimit = customer && contact && contact.creditLimit > 0 && info.charge && contactBalance(data, contact.id) + net + vat > contact.creditLimit
+  const overLimit = customer && contact && contact.creditLimit > 0 && info.charge && contactBalance(data, contact.id) + (foreign ? (rate ? toGbp(net + vat, rate) : 0) : net + vat) > contact.creditLimit
 
   const save = async () => {
     if (!ctx) return
     const input: ItemLineInput[] = lines.map((l, i) => ({ productId: l.productId || undefined, description: l.description, quantity: calc[i].q, unitPrice: l.unitPrice ?? 0, accountCode: l.accountCode, vatCode: l.vatCode, departmentCode: l.departmentCode || undefined }))
-    const item = await run(() => createItem(ctx, { kind, contactId, date, dueDate: info.charge ? dueDate : undefined, reference, description, lines: input }), `${info.label} posted`)
+    const base = { kind, contactId, date, dueDate: info.charge ? dueDate : undefined, reference, description, lines: input }
+    const item = await run(() => (foreign ? createForeignItem(ctx, { ...base, rate: parseRate(rateText || formatRate(defaultRate ?? 0)) }) : createItem(ctx, base)), `${info.label} posted`)
     if (item) onDone()
   }
 
@@ -194,6 +207,16 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
         <Field label={customer ? 'Customer order number' : "Supplier's invoice number"}><input className="input" value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
         <Field label="Notes" className="col-span-3"><input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" /></Field>
       </div>
+      {foreign && (
+        <div className="panel flex flex-wrap items-end gap-3 border-l-4 border-l-accent-600 p-3 text-[12.5px]">
+          <div className="flex-1">
+            <b>{contact?.name}</b> trades in <b>{cur}</b>. Enter the prices in {cur}; the ledger records them in sterling at the exchange rate below. When the money arrives, record it in Currencies → Foreign invoices so any exchange gain or loss is posted.
+          </div>
+          <Field label={`Rate: ${cur} per £1`} hint={defaultRate ? `Saved rate ${formatRate(defaultRate)}` : undefined}>
+            <input className="input num w-28 text-right" value={rateText || (defaultRate ? formatRate(defaultRate) : '')} onChange={(e) => setRateText(e.target.value)} />
+          </Field>
+        </div>
+      )}
       {shortages.length > 0 && <div className="border border-amber-300 bg-amber-50 px-3 py-1.5 text-[12.5px] text-amber-900">Not enough stock — {shortages.join('; ')}. You can still post the invoice; stock will show a negative quantity until more is received.</div>}
       {overLimit && <div className="border border-amber-300 bg-amber-50 px-3 py-1.5 text-[12.5px] text-amber-900">This invoice takes {contact!.name} over their credit limit of {money(contact!.creditLimit)}. You can still post it.</div>}
       <div className="panel">
@@ -203,7 +226,7 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
               {products.length > 0 && <th className="w-40 px-2 py-1 text-left">Product</th>}
               <th className="px-2 py-1 text-left">Description</th>
               <th className="w-20 px-2 py-1 text-right">Qty</th>
-              <th className="w-28 px-2 py-1 text-right">Unit price</th>
+              <th className="w-28 px-2 py-1 text-right">Unit price{foreign ? ` (${cur})` : ''}</th>
               <th className="w-56 px-2 py-1 text-left">Account</th>
               {depts && <th className="w-32 px-2 py-1 text-left">Department</th>}
               {vatOn && <th className="w-36 px-2 py-1 text-left">VAT code</th>}
@@ -229,8 +252,8 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
                 <td className="px-1 py-0.5"><AccountSelect data={data} value={l.accountCode} onChange={(v) => set(i, { accountCode: v })} filter={(a) => (customer ? a.type === 'INCOME' : a.type === 'EXPENSE' || a.group === 'FIXED_ASSET' || a.group === 'CURRENT_ASSET')} /></td>
                 {depts && <td className="px-1 py-0.5"><DepartmentSelect data={data} value={l.departmentCode ?? ''} onChange={(v) => set(i, { departmentCode: v })} /></td>}
                 {vatOn && <td className="px-1 py-0.5"><VatSelect data={data} value={l.vatCode} onChange={(v) => set(i, { vatCode: v })} /></td>}
-                <td className="num px-2 text-right">{money(calc[i].net)}</td>
-                {vatOn && <td className="num px-2 text-right">{money(calc[i].vat)}</td>}
+                <td className="num px-2 text-right">{fmt(calc[i].net)}</td>
+                {vatOn && <td className="num px-2 text-right">{fmt(calc[i].vat)}</td>}
                 <td className="text-center"><button className="text-slate-400 hover:text-red-700 disabled:opacity-30" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} aria-label="Remove line"><Trash2 size={13} /></button></td>
               </tr>
             ))}
@@ -240,16 +263,17 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
           <button className="btn" onClick={() => setLines((ls) => [...ls, blank(contact)])}><Plus size={13} /> Add line</button>
           <table className="text-[13px]">
             <tbody>
-              <tr><td className="pr-6 text-slate-600">Net</td><td className="num text-right">{money(net)}</td></tr>
-              {vatOn && <tr><td className="pr-6 text-slate-600">VAT</td><td className="num text-right">{money(vat)}</td></tr>}
-              <tr className="font-semibold"><td className="pr-6">Total</td><td className="num text-right">{money(net + vat)}</td></tr>
+              <tr><td className="pr-6 text-slate-600">Net</td><td className="num text-right">{fmt(net)}</td></tr>
+              {vatOn && <tr><td className="pr-6 text-slate-600">VAT</td><td className="num text-right">{fmt(vat)}</td></tr>}
+              <tr className="font-semibold"><td className="pr-6">Total</td><td className="num text-right">{fmt(net + vat)}</td></tr>
+              {foreign && rate > 0 && <tr className="text-slate-500"><td className="pr-6">Sterling equivalent</td><td className="num text-right">≈ {money(toGbp(net + vat, rate))}</td></tr>}
             </tbody>
           </table>
         </div>
       </div>
       <div className="flex justify-end gap-2">
         <button className="btn" onClick={onDone}>Cancel</button>
-        <button className="btn btn-primary" disabled={!canWrite || !contactId || net + vat <= 0} onClick={save}>Post {info.label.toLowerCase()}</button>
+        <button className="btn btn-primary" disabled={!canWrite || !contactId || net + vat <= 0 || (foreign && !rate)} onClick={save}>Post {info.label.toLowerCase()}</button>
       </div>
     </div>
   )

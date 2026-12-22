@@ -1,5 +1,5 @@
 /** Starting chart of accounts and VAT codes for a new set of books (a general UK small-company layout). */
-import type { Account, AccountGroup, AccountType, BooksData, InvoiceLayout, VatCode } from './types'
+import type { Account, AccountGroup, AccountType, BooksData, Currency, InvoiceLayout, VatCode } from './types'
 
 const a = (code: string, name: string, type: AccountType, group: AccountGroup, system?: string): Account => ({ code, name, type, group, system, active: true })
 
@@ -23,7 +23,8 @@ export const SYSTEM = {
   otherIncome: 'OTHER_INCOME',
   disposal: 'DISPOSAL',
   stock: 'STOCK',
-  stockMovement: 'STOCK_MOVEMENT'
+  stockMovement: 'STOCK_MOVEMENT',
+  fxGainLoss: 'FX_GAIN_LOSS'
 } as const
 
 export function defaultAccounts(): Account[] {
@@ -79,6 +80,7 @@ export function defaultAccounts(): Account[] {
     a('6900', 'Depreciation', 'EXPENSE', 'OVERHEAD', SYSTEM.depreciation),
     a('6910', 'Profit or loss on disposal of assets', 'EXPENSE', 'OVERHEAD', SYSTEM.disposal),
     a('6950', 'Bad debts written off', 'EXPENSE', 'OVERHEAD'),
+    a('6960', 'Exchange rate gains and losses', 'EXPENSE', 'OVERHEAD', SYSTEM.fxGainLoss),
     a('6990', 'Sundry expenses', 'EXPENSE', 'OVERHEAD'),
     a('9999', 'Suspense', 'ASSET', 'CURRENT_ASSET', SYSTEM.suspense)
   ]
@@ -121,6 +123,7 @@ export function emptyBooks(): BooksData {
     reminders: [],
     vatSettings: { limitedCostTrader: 'AUTO' },
     invoiceLayout: defaultInvoiceLayout(),
+    currencies: defaultCurrencies(),
     counters: {}
   }
 }
@@ -145,4 +148,12 @@ export function normaliseBooks(saved: Partial<BooksData>): BooksData {
 
 export function defaultInvoiceLayout(): InvoiceLayout {
   return { logoDataUrl: '', accentColour: '#1e3a5f', showDueDate: true, showRemittance: true, bankName: '', accountName: '', sortCode: '', accountNumber: '', paymentNote: 'Please quote the invoice number as your payment reference.', footerText: '' }
+}
+
+/** Training exchange rates (units per £1 × 10,000). Update them in Currencies before use. */
+export function defaultCurrencies(): Currency[] {
+  return [
+    { code: 'EUR', name: 'Euro', rate: 11500, updated: '', active: true },
+    { code: 'USD', name: 'US dollar', rate: 12700, updated: '', active: true }
+  ]
 }

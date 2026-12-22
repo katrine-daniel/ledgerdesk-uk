@@ -25,6 +25,7 @@ import {
   Repeat,
   DatabaseBackup,
   LayoutTemplate,
+  Coins,
   BellRing
 } from 'lucide-react'
 
@@ -55,6 +56,7 @@ export type PageId =
   | 'recurring'
   | 'backup-import'
   | 'invoice-layout'
+  | 'currencies'
   | 'opening-balances'
   | 'credit-control'
 
@@ -88,6 +90,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'products', label: 'Products', icon: Package, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Products and services, stock levels, stock adjustments, valuation (average cost) and low stock.' },
   { id: 'bank', label: 'Bank', icon: Landmark, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Bank and cash accounts, CSV imports, matching and bank reconciliation.' },
   { id: 'nominal', label: 'Nominal Ledger', icon: BookOpen, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Chart of accounts, journals, reversals and every posted transaction.' },
+  { id: 'currencies', label: 'Currencies', icon: Coins, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Exchange rates, foreign currency invoices and bills, and exchange gains and losses.' },
   { id: 'recurring', label: 'Recurring Entries', icon: Repeat, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Recurring invoices, bills, bank payments, receipts and journals, and processing what is due.' },
   { id: 'vat', label: 'VAT', icon: Calculator, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'VAT codes, effective-dated rates and the nine-box VAT return.' },
   { id: 'reports', label: 'Reports', icon: BarChart3, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Trial Balance, Profit & Loss, Balance Sheet, aged reports and exports.' },

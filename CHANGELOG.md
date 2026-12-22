@@ -57,6 +57,10 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
 - Invoice Layout (Company): logo, accent colour, due date and tear-off remittance options, bank
   details for payment, payment note and footer, with a live preview. Printed invoices, credit notes
   and bills now use the layout and show the VAT invoice details HMRC requires.
+- Multi-currency (Ledgers → Currencies): exchange rates, a currency on each customer and supplier,
+  invoices, credit notes and bills entered in that currency and booked in sterling, receipts and
+  payments at the rate on the day with the realised exchange gain or loss posted to account 6960,
+  and a gains and losses report. Printed foreign invoices show currency amounts and sterling VAT.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,

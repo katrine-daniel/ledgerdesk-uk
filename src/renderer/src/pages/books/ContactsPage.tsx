@@ -132,6 +132,12 @@ function ContactForm({ data, initial, onClose, onSave }: { data: BooksData; init
           <AccountSelect data={data} value={c.defaultAccount} onChange={(v) => set('defaultAccount', v)} filter={(a) => (customer ? a.type === 'INCOME' : a.type === 'EXPENSE' || a.group === 'FIXED_ASSET' || a.group === 'CURRENT_ASSET')} />
         </Field>
         <Field label="Default VAT code"><VatSelect data={data} value={c.defaultVatCode} onChange={(v) => set('defaultVatCode', v)} /></Field>
+        <Field label="Currency" info="foreignCurrency" hint={initial.id && (initial.currency ?? 'GBP') !== (c.currency ?? 'GBP') ? 'Changing the currency affects new documents only' : 'Invoices and payments for this account are entered in this currency'}>
+          <select className="input" value={c.currency ?? 'GBP'} onChange={(e) => set('currency', e.target.value === 'GBP' ? undefined : e.target.value)}>
+            <option value="GBP">GBP – Pound sterling</option>
+            {data.currencies.filter((x) => x.active || x.code === c.currency).map((x) => <option key={x.code} value={x.code}>{x.code} – {x.name}</option>)}
+          </select>
+        </Field>
       </div>
     </Modal>
   )
