@@ -226,8 +226,64 @@ const wholePounds = (p: Pence) => Math.trunc(p / 100) * 100
  * The nine-box VAT return for everything up to the period end not already in a finalised return
  * (so late entries are picked up by the next return). Boxes 6–9 are in whole pounds, as HMRC requires.
  */
-export function computeVatReturn(d: BooksData, company: CompanyDetail, periodEnd: string) {
+export const LIMITED_COST_RATE = 16.5
+
+export interface LimitedCostTest {
+  mode: 'AUTO' | 'YES' | 'NO'
+  /** VAT-inclusive cost of relevant goods (purchases posted to cost of sales accounts) in the period. */
+  goods: Pence
+  /** VAT-inclusive turnover (box 6 under the flat rate scheme). */
+  turnover: Pence
+  /** 2% of turnover. */
+  twoPercent: Pence
+  /** £1,000 a year, pro rata to the length of the return period. */
+  minimum: Pence
+  applies: boolean
+  rate: number
+}
+
+function monthsInPeriod(start: string, end: string): number {
+  const [sy, sm, sd] = start.split('-').map(Number)
+  const [ey, em, ed] = end.split('-').map(Number)
+  return Math.max(1, Math.round((ey - sy) * 12 + (em - sm) + (ed + 1 - sd) / 30))
+}
+
+/**
+ * Flat Rate Scheme limited cost trader test (training version): a business is a limited cost
+ * trader if its relevant goods cost less than 2% of its VAT-inclusive turnover, or less than £1,000
+ * a year (pro rata), and must then use 16.5%. Relevant goods are approximated as purchases posted
+ * to cost of sales accounts (HMRC's full rules exclude capital items, food for staff, vehicles and fuel).
+ */
+export function limitedCostTest(d: BooksData, entries: VatEntry[], turnover: Pence, periodStart: string, periodEnd: string): Omit<LimitedCostTest, 'mode' | 'rate' | 'applies'> & { lowCost: boolean } {
+  const cos = new Set(d.accounts.filter((a) => a.group === 'COST_OF_SALES').map((a) => a.code))
+  const byTxn = new Map<string, { net: Pence; vat: Pence }>()
+  for (const e of entries.filter((x) => x.side === 'INPUT')) {
+    const cur = byTxn.get(e.txnId) ?? { net: 0, vat: 0 }
+    byTxn.set(e.txnId, { net: cur.net + e.net, vat: cur.vat + e.vat })
+  }
+  let goods = 0
+  for (const [txnId, v] of byTxn) {
+    const t = d.txns.find((x) => x.id === txnId)
+    if (!t) continue
+    const cosNet = sumPence(t.lines.filter((l) => cos.has(l.accountCode)).map((l) => l.debit - l.credit))
+    if (!cosNet) continue
+    goods += cosNet + (v.net ? Math.round((v.vat * cosNet) / v.net) : 0)
+  }
+  const twoPercent = Math.round(turnover * 0.02)
+  const minimum = Math.round((100000 * monthsInPeriod(periodStart, periodEnd)) / 12)
+  return { goods, turnover, twoPercent, minimum, lowCost: goods < twoPercent || goods < minimum }
+}
+
+/**
+ * The nine-box VAT return for everything up to the period end not already in a finalised return
+ * (so late entries are picked up by the next return). Boxes 6–9 are in whole pounds, as HMRC requires.
+ *  - Standard: invoice-date VAT. Cash accounting: VAT when paid or received.
+ *  - Flat rate: box 1 = flat % (or 16.5% for a limited cost trader) of VAT-inclusive turnover.
+ *  - Domestic reverse charge and bad debt relief entries count on their own date under every scheme.
+ */
+export function computeVatReturn(d: BooksData, company: CompanyDetail, periodEnd: string, periodStart?: string) {
   const scheme = vatScheme(company)
+  const start = periodStart ?? (() => { const t = new Date(`${periodEnd}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); t.setUTCMonth(t.getUTCMonth() - 3); return t.toISOString().slice(0, 10) })()
   const outside = new Set(d.vatCodes.filter((v) => v.outsideScope).map((v) => v.code))
   const entries: VatEntry[] = d.vatEntries.filter(
     (e) => !e.returnId && e.date <= periodEnd && !outside.has(e.code) && (e.basis === 'BOTH' || (scheme === 'CASH' ? e.basis === 'CASH' : e.basis === 'INVOICE'))
@@ -241,10 +297,15 @@ export function computeVatReturn(d: BooksData, company: CompanyDetail, periodEnd
   let box1: Pence
   let box4: Pence
   let box6: Pence
+  let lct: LimitedCostTest | undefined
   if (scheme === 'FLAT_RATE') {
-    const flatBp = Math.round((company.flatRatePercent ?? 0) * 100)
     box6 = outNet + outVat
-    box1 = applyBasisPoints(box6, flatBp)
+    const mode = d.vatSettings?.limitedCostTrader ?? 'AUTO'
+    const test = limitedCostTest(d, entries, box6, start, periodEnd)
+    const applies = mode === 'YES' || (mode === 'AUTO' && test.lowCost)
+    const rate = applies ? LIMITED_COST_RATE : company.flatRatePercent ?? 0
+    lct = { mode, goods: test.goods, turnover: test.turnover, twoPercent: test.twoPercent, minimum: test.minimum, applies, rate }
+    box1 = applyBasisPoints(box6, Math.round(rate * 100))
     box4 = 0
   } else {
     box1 = outVat
@@ -255,7 +316,7 @@ export function computeVatReturn(d: BooksData, company: CompanyDetail, periodEnd
   const box3 = box1 + box2
   const box5 = box3 - box4
   const boxes: [Pence, Pence, Pence, Pence, Pence, Pence, Pence, Pence, Pence] = [box1, box2, box3, box4, box5, wholePounds(box6), wholePounds(inNet), 0, 0]
-  return { scheme, entries, boxes }
+  return { scheme, entries, boxes, lct }
 }
 
 export const VAT_BOX_LABELS = [

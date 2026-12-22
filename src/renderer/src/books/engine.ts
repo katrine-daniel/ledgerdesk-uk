@@ -415,6 +415,8 @@ export interface ItemInput {
   allocate?: { itemId: string; amount: Pence }[]
   /** Opening balance item (unpaid invoice or bill brought forward): posts against suspense, no VAT or stock. */
   opening?: boolean
+  /** Sales credit that claims VAT bad debt relief: VAT goes to input VAT (box 4) instead of reducing output VAT. */
+  badDebtRelief?: boolean
   /** Opening items only: the ledger posting date (the books start date); `date` stays the original invoice date for ageing. */
   postingDate?: string
 }
@@ -428,7 +430,9 @@ export function buildLines(d: BooksData, ctx: BooksCtx, date: string, lines: Ite
     if (l.unitPrice < 0) throw new BooksError('Unit price cannot be negative. Use a credit note instead.')
     requireAccount(d, l.accountCode)
     const net = lineNet(l.quantity, l.unitPrice)
-    const vat = ctx.company.vatRegistered ? (l.vatOverride ?? applyBasisPoints(net, vatRate(d, l.vatCode, date))) : 0
+    const rc = d.vatCodes.find((v) => v.code === l.vatCode)?.reverseCharge
+    if (rc && ctx.company.vatRegistered && ctx.company.vatScheme === 'FLAT_RATE') throw new BooksError('The domestic reverse charge code is not available under the Flat Rate Scheme in this training app')
+    const vat = ctx.company.vatRegistered && !rc ? (l.vatOverride ?? applyBasisPoints(net, vatRate(d, l.vatCode, date))) : 0
     if (vat < 0) throw new BooksError('VAT cannot be negative')
     if (l.productId) {
       const product = d.products.find((p) => p.id === l.productId)
@@ -487,7 +491,8 @@ export function allocateInside(d: BooksData, chargeId: string, settlementId: str
       const vat = last ? remainingVat : mulDiv(v.vat, shareVat, doc.vat)
       remainingNet -= net
       remainingVat -= vat
-      if (net || vat) d.vatEntries.push({ id: newId(), date, side, code, net: net * sign, vat: vat * sign, basis: 'CASH', txnId: doc.txnId })
+      // Reverse charge lines are outside cash accounting: they were counted on the invoice date.
+      if ((net || vat) && !d.vatCodes.find((x) => x.code === code)?.reverseCharge) d.vatEntries.push({ id: newId(), date, side, code, net: net * sign, vat: vat * sign, basis: 'CASH', txnId: doc.txnId })
     })
   }
   return alloc
@@ -518,6 +523,8 @@ export function createItemInside(d: BooksData, ctx: BooksCtx, input: ItemInput):
     let net = 0
     let vat = 0
     let gross: Pence
+    let rcVat: Pence = 0
+    let rcNetTotal: Pence = 0
     const txnLines: TxnLine[] = []
 
     if (info.money) {
@@ -558,23 +565,50 @@ export function createItemInside(d: BooksData, ctx: BooksCtx, input: ItemInput):
         if (dept) tl.departmentCode = dept
         txnLines.push(tl)
       }
-      const vatCode = sysCode(d, sales ? SYSTEM.vatOutput : SYSTEM.vatInput)
+      if (input.badDebtRelief && input.kind !== 'SC') throw new BooksError('Bad debt relief is recorded as a sales credit')
+      const vatCode = sysCode(d, sales && !input.badDebtRelief ? SYSTEM.vatOutput : SYSTEM.vatInput)
       if (vat) txnLines.push({ accountCode: vatCode, debit: incomeSideCredit ? 0 : vat, credit: incomeSideCredit ? vat : 0 })
+      // Domestic reverse charge on purchases: the buyer charges itself output VAT and reclaims the same as input VAT.
+      if (!sales && ctx.company.vatRegistered) {
+        const rcNet = sumPence(lines.filter((l) => d.vatCodes.find((v) => v.code === l.vatCode)?.reverseCharge).map((l) => l.net))
+        if (rcNet) {
+          rcVat = applyBasisPoints(rcNet, vatRate(d, 'RC', input.date))
+          rcNetTotal = rcNet
+          const dr = !isCredit
+          txnLines.push(
+            { accountCode: sysCode(d, SYSTEM.vatInput), debit: dr ? rcVat : 0, credit: dr ? 0 : rcVat, description: 'Reverse charge VAT reclaimed' },
+            { accountCode: sysCode(d, SYSTEM.vatOutput), debit: dr ? 0 : rcVat, credit: dr ? rcVat : 0, description: 'Reverse charge VAT due' }
+          )
+        }
+      }
       txnLines.push({ accountCode: control, debit: incomeSideCredit ? gross : 0, credit: incomeSideCredit ? 0 : gross, contactId: contact.id })
     }
 
     const txn = post(d, ctx, {
-      type: input.opening ? 'OPENING_BALANCE' : info.txn,
+      type: input.opening ? 'OPENING_BALANCE' : input.badDebtRelief ? 'BAD_DEBT_RELIEF' : info.txn,
       date: input.opening ? input.postingDate ?? input.date : input.date,
       reference: input.reference || number,
       description: input.description || `${info.label} ${number} – ${contact.name}`,
       lines: txnLines,
       sourceId: id
     })
-    if (!info.money && !input.opening && vat + net !== 0) {
+    if (input.badDebtRelief) {
+      // Claimed in box 4 (input VAT) for the return covering the claim date; nothing goes in boxes 6 or 7.
+      addVatEntries(d, txn, 'INPUT', 'BOTH', [{ code: lines[0].vatCode, net: 0, vat }], 1)
+    } else if (!info.money && !input.opening && vat + net !== 0) {
       const side = info.contact === 'CUSTOMER' ? 'OUTPUT' : 'INPUT'
       const sign = input.kind === 'SC' || input.kind === 'PC' ? -1 : 1
-      addVatEntries(d, txn, side, 'INVOICE', lines.map((l) => ({ code: l.vatCode, net: l.net, vat: l.vat })), sign)
+      const isRc = (code: string) => !!d.vatCodes.find((v) => v.code === code)?.reverseCharge
+      const normal = lines.filter((l) => !isRc(l.vatCode))
+      if (normal.length) addVatEntries(d, txn, side, 'INVOICE', normal.map((l) => ({ code: l.vatCode, net: l.net, vat: l.vat })), sign)
+      // Reverse charge sales: no VAT charged, the net value still goes in box 6 on the invoice date.
+      const rcSales = side === 'OUTPUT' ? sumPence(lines.filter((l) => isRc(l.vatCode)).map((l) => l.net)) : 0
+      if (rcSales) addVatEntries(d, txn, 'OUTPUT', 'BOTH', [{ code: lines.find((l) => isRc(l.vatCode))!.vatCode, net: rcSales, vat: 0 }], sign)
+      if (rcNetTotal) {
+        // Reverse charge is outside cash accounting, so it always counts on the invoice date (basis BOTH).
+        addVatEntries(d, txn, 'INPUT', 'BOTH', [{ code: 'RC', net: rcNetTotal, vat: rcVat }], sign)
+        addVatEntries(d, txn, 'OUTPUT', 'BOTH', [{ code: 'RC', net: 0, vat: rcVat }], sign)
+      }
     }
     const dueDate = input.dueDate || (info.charge && !info.money ? addDays(input.date, contact.paymentTermsDays) : input.date)
     const created: Item = {
@@ -592,7 +626,8 @@ export function createItemInside(d: BooksData, ctx: BooksCtx, input: ItemInput):
       gross,
       bankCode: input.bankCode,
       txnId: txn.id,
-      ...(input.opening ? { opening: true } : {})
+      ...(input.opening ? { opening: true } : {}),
+      ...(input.badDebtRelief ? { badDebtRelief: true } : {})
     }
     d.items.push(created)
     // Stock items on invoices, bills and credit notes move stock in or out.
@@ -824,7 +859,7 @@ export async function finaliseVatReturn(ctx: BooksCtx, periodStart: string, peri
   await assertOpen(ctx, periodEnd)
   const ret = changeBooks(ctx.company.id, (d) => {
     if (d.vatReturns.some((r) => r.periodEnd >= periodStart && r.periodStart <= periodEnd)) throw new BooksError('A VAT return already covers part of this period')
-    const calc = computeVatReturn(d, ctx.company, periodEnd)
+    const calc = computeVatReturn(d, ctx.company, periodEnd, periodStart)
     const output = sumPence(calc.entries.filter((e) => e.side === 'OUTPUT').map((e) => e.vat))
     const input = sumPence(calc.entries.filter((e) => e.side === 'INPUT').map((e) => e.vat))
     const vatOut = sysCode(d, SYSTEM.vatOutput)

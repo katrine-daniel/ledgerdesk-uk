@@ -91,7 +91,8 @@ export function defaultVatCodes(): VatCode[] {
     { code: 'R', name: 'Reduced rate', rates: [{ from: '2011-01-04', basisPoints: 500 }], outsideScope: false },
     { code: 'Z', name: 'Zero rated', rates: [{ from: '2011-01-04', basisPoints: 0 }], outsideScope: false },
     { code: 'E', name: 'Exempt', rates: [{ from: '2011-01-04', basisPoints: 0 }], outsideScope: false },
-    { code: 'O', name: 'Outside the scope of VAT', rates: [{ from: '2011-01-04', basisPoints: 0 }], outsideScope: true }
+    { code: 'O', name: 'Outside the scope of VAT', rates: [{ from: '2011-01-04', basisPoints: 0 }], outsideScope: true },
+    { code: 'RC', name: 'Domestic reverse charge (construction) 20%', rates: [{ from: '2021-03-01', basisPoints: 2000 }], outsideScope: false, reverseCharge: true }
   ]
 }
 
@@ -118,6 +119,7 @@ export function emptyBooks(): BooksData {
     departments: [],
     recurring: [],
     reminders: [],
+    vatSettings: { limitedCostTrader: 'AUTO' },
     counters: {}
   }
 }

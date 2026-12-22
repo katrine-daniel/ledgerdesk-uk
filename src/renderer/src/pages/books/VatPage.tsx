@@ -6,8 +6,9 @@ import { computeVatReturn, downloadCsv, VAT_BOX_LABELS, vatScheme } from '../../
 import type { BooksData } from '../../books/types'
 import { DateInput, NoCompany, ReportTable, SubTabs, money, today, ukDate, useBooks } from '../../books/ui'
 import { TXN_LABELS } from './NominalPage'
+import { badDebtCandidates, claimBadDebtRelief } from '../../books/vatschemes'
 
-type Tab = 'return' | 'history' | 'codes'
+type Tab = 'return' | 'history' | 'codes' | 'baddebt'
 
 function addMonths(date: string, months: number): string {
   const [y, m] = date.split('-').map(Number)
@@ -22,11 +23,12 @@ export function VatPage() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="VAT" subtitle="VAT returns (the nine boxes), VAT codes and effective-dated rates" />
-      <SubTabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'return', label: 'VAT return' }, { id: 'history', label: 'Finalised returns' }, { id: 'codes', label: 'VAT codes and rates' }]} />
+      <SubTabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'return', label: 'VAT return' }, { id: 'history', label: 'Finalised returns' }, { id: 'baddebt', label: 'Bad debt relief' }, { id: 'codes', label: 'VAT codes and rates' }]} />
       <div className="min-h-0 flex-1 overflow-auto">
         {tab === 'return' && (ctx.company.vatRegistered ? <ReturnTab data={data} /> : <div className="p-4 text-[13px] text-slate-600">{ctx.company.name} is not VAT registered, so there are no VAT returns. Change this in Company Details if the business registers for VAT.</div>)}
         {tab === 'history' && <History data={data} />}
         {tab === 'codes' && <Codes data={data} />}
+        {tab === 'baddebt' && <BadDebt data={data} />}
       </div>
     </div>
   )
@@ -43,13 +45,13 @@ function ReturnTab({ data }: { data: BooksData }) {
   const [end, setEnd] = useState(addDays(addMonths(defStart, months), -1))
   const [confirm, setConfirm] = useState(false)
   if (!company) return null
-  const calc = computeVatReturn(data, company, end)
+  const calc = computeVatReturn(data, company, end, start)
   const scheme = vatScheme(company)
   const early = calc.entries.filter((e) => e.date < start)
   return (
     <div className="space-y-3 p-3">
       <BeginnerNote title="Preparing a VAT return">
-        LedgerDesk adds up the VAT on every sale and purchase up to the period end that is not already in a finalised return (so anything entered late is picked up next time). Check the figures and the transaction list, then <b>Finalise</b>: this posts the VAT to 2120 VAT due to HMRC and stops these transactions being counted again. Pay HMRC later with a Bank payment to account 2120. Scheme: <b>{scheme === 'CASH' ? 'Cash accounting' : scheme === 'FLAT_RATE' ? `Flat rate ${company.flatRatePercent}%` : 'Standard (invoice basis)'}</b>.
+        LedgerDesk adds up the VAT on every sale and purchase up to the period end that is not already in a finalised return (so anything entered late is picked up next time). Check the figures and the transaction list, then <b>Finalise</b>: this posts the VAT to 2120 VAT due to HMRC and stops these transactions being counted again. Pay HMRC later with a Bank payment to account 2120. Scheme: <b>{scheme === 'CASH' ? 'Cash accounting (VAT counted when money is received or paid)' : scheme === 'FLAT_RATE' ? `Flat rate ${calc.lct?.rate ?? company.flatRatePercent}%` : 'Standard (invoice basis)'}</b>. Domestic reverse charge (code RC) and bad debt relief always count on their own date, whatever the scheme.
       </BeginnerNote>
       <div className="flex items-end gap-3">
         <Field label="Period start"><DateInput value={start} onChange={setStart} /></Field>
@@ -72,7 +74,16 @@ function ReturnTab({ data }: { data: BooksData }) {
               ))}
             </tbody>
           </table>
-          {scheme === 'FLAT_RATE' && <div className="p-2 text-[11.5px] text-slate-500">Flat rate: box 1 is {company.flatRatePercent}% of VAT-inclusive turnover (box 6). Input VAT is not reclaimed; on finalising it is moved to 6990 as a cost.</div>}
+          {scheme === 'FLAT_RATE' && calc.lct && (
+            <div className="space-y-1 p-2 text-[11.5px] text-slate-600">
+              <div>Flat rate: box 1 is <b>{calc.lct.rate}%</b> of VAT-inclusive turnover (box 6). Input VAT is not reclaimed; on finalising it is moved to 6990 as a cost.</div>
+              <div className={`border px-2 py-1 ${calc.lct.applies ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'}`}>
+                <b>Limited cost trader test</b> ({calc.lct.mode === 'AUTO' ? 'worked out for this return' : calc.lct.mode === 'YES' ? 'set to always apply' : 'set to never apply'}): relevant goods {money(calc.lct.goods)} against 2% of turnover {money(calc.lct.twoPercent)} and the pro-rata £1,000 a year minimum {money(calc.lct.minimum)}.{' '}
+                {calc.lct.applies ? <>The business is a <b>limited cost trader</b>, so 16.5% applies instead of {company.flatRatePercent}%.</> : <>Not a limited cost trader: the business's own {company.flatRatePercent}% applies.</>}
+                {' '}Relevant goods here are purchases posted to cost of sales accounts. Change the rule in Company Details.
+              </div>
+            </div>
+          )}
         </div>
         <div className="panel">
           <div className="panel-title">Transactions in this return ({calc.entries.length})</div>
@@ -157,6 +168,52 @@ function Codes({ data }: { data: BooksData }) {
         <Field label="Rate %"><input className="input w-24" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="20" /></Field>
         <button className="btn btn-primary" disabled={!canManage || rate === ''} onClick={async () => { if (ctx && (await run(() => addVatRate(ctx, code, from, Number(rate)).then(() => true), 'Rate added'))) setRate('') }}>Add rate</button>
       </div>
+    </div>
+  )
+}
+
+function BadDebt({ data }: { data: BooksData }) {
+  const { ctx } = useBooks()
+  const { run, company } = useApp()
+  const canWrite = useCan('write')
+  const [asAt, setAsAt] = useState(today())
+  const [claim, setClaim] = useState<string | null>(null)
+  const names = new Map(data.contacts.map((c) => [c.id, c.name]))
+  const rows = badDebtCandidates(data, asAt)
+  const blocked = !company?.vatRegistered ? 'This company is not VAT registered.' : company.vatScheme === 'CASH' ? 'Under cash accounting no VAT has been paid on unpaid invoices, so there is no relief to claim.' : company.vatScheme === 'FLAT_RATE' ? 'Bad debt relief under the Flat Rate Scheme is not covered by this training app.' : ''
+  const target = rows.find((r) => r.item.id === claim)
+  return (
+    <div className="space-y-3 p-3">
+      <BeginnerNote title="VAT bad debt relief">
+        On the standard (invoice) scheme you pay HMRC the VAT on a sale when you invoice it, even if the customer never pays. Once an invoice is <b>more than six months past its due date</b> and you have written it off in your accounts, you can claim that VAT back. Claiming writes off the unpaid amount (net to 6950 Bad debts written off), puts the VAT into box 4 of the next return and clears the invoice. If the customer pays later, the VAT must be paid back to HMRC.
+      </BeginnerNote>
+      {blocked && <div className="border border-amber-300 bg-amber-50 px-3 py-1.5 text-[12.5px] text-amber-900">{blocked}</div>}
+      <div className="flex items-center gap-2 text-[12.5px]">As at <DateInput value={asAt} onChange={setAsAt} className="w-40" /></div>
+      <div className="panel">
+        <ReportTable
+          head={['Invoice', 'Customer', 'Date', 'Due', 'Unpaid', 'VAT to reclaim', 'Claim from', '']}
+          align={['l', 'l', 'l', 'l', 'r', 'r', 'l', 'l']}
+          rows={rows.map((r) => [
+            r.item.number,
+            names.get(r.item.contactId) ?? '',
+            ukDate(r.item.date),
+            ukDate(r.item.dueDate),
+            money(r.outstanding),
+            money(r.vat),
+            r.eligible ? <Badge key="b" tone="green">Eligible</Badge> : ukDate(r.eligibleFrom),
+            <button key="c" className="btn" disabled={!canWrite || !r.eligible || !!blocked} onClick={() => setClaim(r.item.id)}>Claim relief…</button>
+          ])}
+        />
+      </div>
+      {target && ctx && (
+        <Confirm
+          title="Claim VAT bad debt relief"
+          confirmLabel="Write off and claim"
+          message={<>Write off {target.item.number} ({money(target.outstanding)} unpaid) on {ukDate(asAt)} and claim back <b>{money(target.vat)}</b> VAT in the next return? This posts Dr 6950 {money(target.outstanding - target.vat)}, Dr 2110 VAT {money(target.vat)}, Cr 1050 Debtors {money(target.outstanding)}.</>}
+          onCancel={() => setClaim(null)}
+          onConfirm={async () => { setClaim(null); await run(() => claimBadDebtRelief(ctx, target.item.id, asAt).then((c) => c.number), 'Bad debt relief claimed') }}
+        />
+      )}
     </div>
   )
 }

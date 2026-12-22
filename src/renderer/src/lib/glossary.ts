@@ -200,5 +200,26 @@ export const GLOSSARY: Record<string, HelpTopic> = {
     what: 'An optional label on a transaction line showing which part of the business it belongs to, for example Retail or Online.',
     why: 'It lets you run the Profit and Loss for each department and see which parts of the business make money.',
     example: 'Sales of £1,000 tagged RETAIL and £600 tagged ONLINE show up separately when the P&L is filtered by department.'
+  },
+  limitedCostTrader: {
+    term: 'Limited cost trader (Flat Rate Scheme)',
+    what: 'A flat rate business whose spending on goods is less than 2% of its VAT-inclusive turnover, or less than £1,000 a year. It must use the 16.5% flat rate instead of its trade sector rate.',
+    why: 'The rule stops businesses with almost no costs (often services) gaining from a low flat rate.',
+    example: 'Turnover £12,000 in a quarter, goods bought £150: under both 2% (£240) and £250 for the quarter, so 16.5% applies.'
+  },
+  reverseCharge: {
+    term: 'Domestic reverse charge (construction)',
+    what: 'For most building and construction services under the Construction Industry Scheme (CIS), the customer accounts for the VAT instead of the supplier. The supplier invoices without VAT; the customer puts the VAT in both box 1 and box 4 of its own return.',
+    when: 'Use VAT code RC on the invoice or bill. Not for end users or for the Flat Rate Scheme in this app.'
+  },
+  badDebtRelief: {
+    term: 'VAT bad debt relief',
+    what: 'Reclaiming the output VAT already paid to HMRC on a sales invoice the customer has not paid, once it is more than six months past its due date and has been written off.',
+    after: 'The VAT is claimed in box 4. If the customer later pays, the VAT must be repaid.'
+  },
+  cashAccounting: {
+    term: 'Cash accounting scheme',
+    what: 'A VAT scheme where VAT is accounted for when money is received from customers and paid to suppliers, instead of on invoice dates. Available to businesses with taxable turnover up to £1.35 million.',
+    why: 'It helps cash flow: you do not pay HMRC VAT on sales until the customer has paid you.'
   }
 }

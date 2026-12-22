@@ -40,6 +40,14 @@ export interface VatCode {
   rates: VatRate[]
   /** Outside the scope of VAT: not reported in any box. */
   outsideScope: boolean
+  /** Domestic reverse charge (construction/CIS): the customer accounts for the VAT, not the supplier. */
+  reverseCharge?: boolean
+}
+
+/** Books-level VAT scheme options (the scheme itself is in Company Details). */
+export interface VatSettings {
+  /** Flat Rate Scheme limited cost trader rule: work it out each return, or always / never apply 16.5%. */
+  limitedCostTrader: 'AUTO' | 'YES' | 'NO'
 }
 
 export type TxnType =
@@ -170,6 +178,8 @@ export interface Item {
   voided?: boolean
   /** Unpaid invoice or bill brought forward by the opening balances wizard. */
   opening?: boolean
+  /** Credit raised to claim VAT bad debt relief on an unpaid invoice (6+ months overdue). */
+  badDebtRelief?: boolean
 }
 
 export interface Allocation {
@@ -434,5 +444,6 @@ export interface BooksData {
   departments: Department[]
   recurring: RecurringEntry[]
   reminders: CreditReminder[]
+  vatSettings: VatSettings
   counters: Record<string, number>
 }

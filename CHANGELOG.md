@@ -32,6 +32,13 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   Department column appears on invoices, bills, credit notes, orders, bank payments and receipts and
   journals; tags carry through to the ledger (and through voids and reversals). The Profit and Loss
   report can be filtered by department or by lines with no department.
+- VAT schemes: the nine-box return now covers Flat Rate with the limited cost trader rule (worked
+  out each return from goods vs 2% of turnover and the pro-rata £1,000 minimum, or forced on/off in
+  Company Details → VAT scheme options), the domestic reverse charge for construction (VAT code RC:
+  no VAT on the supplier's invoice, the buyer self-accounts in boxes 1 and 4, outside cash
+  accounting), and VAT bad debt relief on invoices more than six months overdue (VAT → Bad debt
+  relief; claimed in box 4, debt written off to 6950). Cash accounting continues to count VAT on
+  payment.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,
