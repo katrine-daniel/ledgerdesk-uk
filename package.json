@@ -1,7 +1,7 @@
 {
   "name": "ledgerdesk-uk",
   "productName": "LedgerDesk UK",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "UK desktop accounting and bookkeeping practice software (training application).",
   "main": "./out/main/index.js",
   "author": "katrine-daniel",
@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "test:e2e": "electron-vite build && playwright test",
     "db:generate": "prisma generate",
-    "db:migration": "node scripts/make-migration.mjs"
+    "db:migration": "node scripts/make-migration.mjs",
+    "dist:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "@libsql/client": "0.17.4",

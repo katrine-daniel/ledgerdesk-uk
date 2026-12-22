@@ -33,7 +33,14 @@ they will do. There are no dummy buttons or invented figures.
 - Node.js 22.12 or later (tested with Node 26) and npm
 - Git
 
-## Getting started (local machine)
+## Install (Windows)
+
+Download `LedgerDesk-UK-Setup-<version>.exe` from the repository's **Releases** page and run it.
+The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC":
+choose **More info → Run anyway**. Uninstall from *Settings → Apps*. Your data in
+`%APPDATA%\LedgerDesk UK` is kept when you uninstall.
+
+## Getting started (from source)
 
 ```powershell
 git clone https://github.com/katrine-daniel/ledgerdesk-uk.git
@@ -63,6 +70,7 @@ On first start LedgerDesk creates its database and the training company
 | `npm start` | Run the production build |
 | `npm test` | Unit and integration tests (Vitest, real SQLite files) |
 | `npm run test:e2e` | Build, then drive the real Electron app with Playwright |
+| `npm run dist:win` | Build the Windows installer into `release/` |
 | `npm run typecheck` | TypeScript checks for main/preload and renderer |
 | `npm run db:migration -- <name>` | Generate the next SQL migration after editing `prisma/schema.prisma` |
 

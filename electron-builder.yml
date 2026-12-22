@@ -1,0 +1,34 @@
+appId: uk.ledgerdesk.app
+productName: LedgerDesk UK
+copyright: Copyright © 2026 katrine-daniel
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+  - '!**/*.d.ts'
+  - '!**/*.d.mts'
+  - '!**/*.md'
+  - '!node_modules/zod/src/**'
+  # Only the SQLite query compiler is used.
+  - '!node_modules/@prisma/client/runtime/*{mysql,postgresql,cockroachdb,sqlserver}*'
+asarUnpack:
+  - '**/*.node'
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: LedgerDesk-UK-Setup-${version}.exe
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: LedgerDesk UK
+  deleteAppDataOnUninstall: false
+npmRebuild: false
+publish: null

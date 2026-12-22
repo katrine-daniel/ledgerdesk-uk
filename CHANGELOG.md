@@ -2,6 +2,14 @@
 
 All notable changes to LedgerDesk UK are recorded here. Versions follow the milestone plan in the README.
 
+## [0.1.1] — Windows installer — 2026-12-22
+
+### Added
+- Windows installer (`LedgerDesk-UK-Setup-0.1.1.exe`, NSIS, per-user install, choice of folder,
+  desktop and Start menu shortcuts) built with electron-builder. Published on the GitHub Releases page.
+- Application icon.
+- `npm run dist:win` script. Unused Prisma database engines are left out of the package.
+
 ## [0.1.0] — Desktop Foundation — 2026-12-22
 
 ### Added
