@@ -15,5 +15,6 @@ export const IPC_CHANNEL_NAMES = [
   'company:addFinancialYear',
   'company:setPeriodLock',
   'company:resetTrainingCompany',
-  'audit:list'
+  'audit:list',
+  'audit:record'
 ] as const

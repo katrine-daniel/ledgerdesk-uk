@@ -14,24 +14,30 @@ keeps its data in a SQLite file instead.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
-## Status — v0.1.0 Desktop Foundation
+## Status
 
 | Area | Status |
 | --- | --- |
-| Desktop shell, navigation, tabs, quick search, shortcuts | ✅ v0.1.0 |
-| Company setup wizard, editing, switching, archive/restore | ✅ v0.1.0 |
-| Financial years, accounting periods, period locking | ✅ v0.1.0 |
-| Audit trail, demo users and roles | ✅ v0.1.0 |
-| Beginner Mode, info icons, tooltips, glossary | ✅ v0.1.0 (foundation) |
-| Chart of accounts, double-entry engine, journals, reversals | v0.2.0 |
-| Customers, suppliers, sales and purchase invoices, payments | v0.3.0 |
-| Bank accounts, CSV import, reconciliation, VAT return | v0.4.0 |
-| Reports and exports | v0.5.0 |
-| Fixed assets, accruals, prepayments, budgets, year end | v0.8.0 |
-| Simulators, payroll training, practice mode, installer | v1.0.0 |
+| Desktop shell, navigation, tabs, quick search, shortcuts | ✅ |
+| Company setup wizard, editing, switching, archive/restore | ✅ |
+| Financial years, accounting periods, period locking | ✅ |
+| Audit trail, demo users and roles | ✅ |
+| Beginner Mode, info icons, tooltips, glossary | ✅ |
+| Chart of accounts, double-entry journals, reversals, account activity | ✅ |
+| Customers and suppliers, invoices, credit notes, payments, refunds, allocation, statements | ✅ |
+| Bank payments, receipts, transfers, CSV statement import, matching, reconciliation | ✅ |
+| VAT return (nine boxes) for standard, cash and flat rate schemes; VAT codes and rates | ✅ |
+| Trial balance, profit and loss, balance sheet, aged debtors and creditors, day books, budget vs actual (CSV and print) | ✅ |
+| Fixed assets and depreciation, accruals, prepayments, budgets, year end | ✅ |
+| Training payroll (PAYE, NI, pension, payslips) | ✅ training only |
+| Simulated bank feed, HMRC VAT and RTI submissions | ✅ demo only, nothing is sent |
+| Practice Mode tasks checked against your own entries | ✅ |
 
-Modules for later releases appear in the navigation with a lock icon and open a page explaining what
-they will do. There are no dummy buttons or invented figures.
+Every figure comes from transactions you post. There are no dummy buttons or invented figures.
+
+The ledgers are kept per company in the app's local storage, in the web demo and in the desktop app
+alike; moving them into the desktop SQLite database is planned. Payroll and the simulators are for
+practice only and must not be used for real employees or HMRC filing.
 
 ## Requirements
 
@@ -90,14 +96,14 @@ Electron main process ── secure IPC (whitelist + Zod) ── React renderer 
         │
         ├─ ipc/router.ts         validation, role permissions, error mapping
         ├─ services/*            application services (company, settings, audit)
-        ├─ (v0.2.0) accounting engine — double-entry posting, reversals, period checks
         └─ db/                   Prisma client (libSQL adapter) + migration runner → SQLite file
 ```
 
 - `src/shared` — code shared by both sides: IPC contract and Zod schemas, money (integer pence),
   dates (ISO strings, financial years), UK format validation.
-- `src/main` — Electron main process, services and database. All accounting rules live here, never in
-  React components.
+- `src/main` — Electron main process, services and database (companies, periods, settings, audit).
+- `src/renderer/src/books` — the ledger engine: double-entry posting, period checks, VAT, allocation,
+  payroll and reports. Pages call it; they never write balances themselves.
 - `src/preload` — exposes exactly one function, `window.ledgerdesk.invoke(channel, payload)`, for
   whitelisted channels.
 - `src/renderer` — React interface.
@@ -107,7 +113,7 @@ Electron main process ── secure IPC (whitelist + Zod) ── React renderer 
 - Money is stored as integer pence; rates as basis points; rounding is half-up in integer maths.
 - Accounting dates are `YYYY-MM-DD` strings so GMT/BST never moves a transaction between days.
 - Every change writes an audit entry in the same database transaction.
-- Periods lock in date order; `assertDateOpen` will block postings into locked periods from v0.2.0.
+- Periods lock in date order, and nothing can be posted, reversed or allocated into a locked period.
 - The financial-year structure cannot be changed once a company exists.
 
 ### Security

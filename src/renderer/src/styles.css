@@ -60,3 +60,24 @@ textarea {
 ::-webkit-scrollbar-thumb {
   @apply rounded bg-slate-300;
 }
+
+/* Printing: only the document inside .print-area is printed. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 12mm;
+  }
+  [role='dialog'] {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}

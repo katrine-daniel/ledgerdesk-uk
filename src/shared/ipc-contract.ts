@@ -163,7 +163,17 @@ export const ipcContract = {
   'company:addFinancialYear': { input: z.object({ companyId: id }), output: null as unknown as FinancialYearView[] },
   'company:setPeriodLock': { input: z.object({ periodId: id, locked: z.boolean() }), output: null as unknown as PeriodView },
   'company:resetTrainingCompany': { input: z.void(), output: null as unknown as CompanyDetail },
-  'audit:list': { input: z.object({ companyId: id.optional(), limit: z.number().int().min(1).max(500).default(100) }), output: null as unknown as AuditEntry[] }
+  'audit:list': { input: z.object({ companyId: id.optional(), limit: z.number().int().min(1).max(500).default(100) }), output: null as unknown as AuditEntry[] },
+  'audit:record': {
+    input: z.object({
+      companyId: id,
+      action: z.string().trim().min(1).max(40),
+      entityType: z.string().trim().min(1).max(60),
+      entityId: z.string().max(64).optional(),
+      summary: z.string().trim().min(1).max(500)
+    }),
+    output: null as unknown as null
+  }
 } as const satisfies Record<(typeof IPC_CHANNEL_NAMES)[number], unknown>
 
 export type IpcChannel = keyof typeof ipcContract

@@ -10,6 +10,17 @@ import { AuditPage } from './pages/AuditPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { HelpPage } from './pages/HelpPage'
 import { RoadmapPage } from './pages/RoadmapPage'
+import { NominalPage } from './pages/books/NominalPage'
+import { ContactsPage } from './pages/books/ContactsPage'
+import { DocumentsPage } from './pages/books/DocumentsPage'
+import { BankPage } from './pages/books/BankPage'
+import { VatPage } from './pages/books/VatPage'
+import { ReportsPage } from './pages/books/ReportsPage'
+import { AssetsPage } from './pages/books/AssetsPage'
+import { AccountantPage } from './pages/books/AccountantPage'
+import { PayrollPage } from './pages/books/PayrollPage'
+import { SimulatorsPage } from './pages/books/SimulatorsPage'
+import { PracticePage } from './pages/books/PracticePage'
 import { CompanyForm } from './pages/CompanyForm'
 import { api } from './lib/api'
 
@@ -62,6 +73,19 @@ function Workspace() {
       case 'audit': return <AuditPage />
       case 'settings': return <SettingsPage />
       case 'help': return <HelpPage />
+      case 'nominal': return <NominalPage />
+      case 'customers': return <ContactsPage kind="CUSTOMER" />
+      case 'suppliers': return <ContactsPage kind="SUPPLIER" />
+      case 'sales': return <DocumentsPage side="SALES" />
+      case 'purchases': return <DocumentsPage side="PURCHASES" />
+      case 'bank': return <BankPage />
+      case 'vat': return <VatPage />
+      case 'reports': return <ReportsPage />
+      case 'fixed-assets': return <AssetsPage />
+      case 'accountant': return <AccountantPage />
+      case 'payroll': return <PayrollPage />
+      case 'simulators': return <SimulatorsPage />
+      case 'practice': return <PracticePage />
       default: return moduleById(page).available ? null : <RoadmapPage page={page} />
     }
   }

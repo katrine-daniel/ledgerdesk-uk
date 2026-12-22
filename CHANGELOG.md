@@ -9,6 +9,13 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   React screens with a browser-only backend that applies the same validation, role permissions,
   period-locking order and audit trail, and saves data in the visitor's browser (localStorage).
 - `npm run dev:web` and `npm run build:web` scripts and a GitHub Actions workflow that deploys the demo.
+- Working accounting modules (all money in integer pence, every transaction balanced, locked periods enforced):
+  Nominal Ledger, Customers, Suppliers, Sales & Invoicing, Purchases, Bank (CSV import and reconciliation),
+  VAT returns (standard, cash and flat rate), Reports, Fixed Assets, Accountant Tools (accruals, prepayments,
+  budgets, year end), Payroll (training), Simulated Services and Practice Mode.
+- Dashboard shows real balances: bank, debtors, overdue, creditors, VAT and profit for the year.
+- `audit:record` IPC channel so ledger actions appear in the audit trail.
+- Printing of invoices, statements, payslips and reports.
 
 ### Fixed
 - README no longer says the installer can be downloaded from the Releases page; none is published yet.

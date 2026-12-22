@@ -48,7 +48,7 @@ export interface ModuleDef {
   label: string
   icon: LucideIcon
   group: 'Company' | 'Ledgers' | 'Tools'
-  /** Release that delivers the module. Modules not yet built open an honest roadmap page. */
+  /** Release that delivered the module. */
   release: string
   available: boolean
   purpose: string
@@ -56,24 +56,24 @@ export interface ModuleDef {
 }
 
 export const MODULES: ModuleDef[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+1', purpose: 'Overview of the open company: set-up, financial year and recent activity. Financial figures arrive with the accounting engine.' },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+1', purpose: 'Overview of the open company: key balances, financial year and recent activity.' },
   { id: 'company-details', label: 'Company Details', icon: Building2, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+2', purpose: 'The legal, address, VAT and financial year settings of the open company.' },
   { id: 'periods', label: 'Financial Years & Periods', icon: CalendarRange, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+3', purpose: 'Financial years, monthly accounting periods and period locking.' },
   { id: 'companies', label: 'Manage Companies', icon: Briefcase, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+4', purpose: 'Create, open, archive and restore companies.' },
   { id: 'audit', label: 'Audit Trail', icon: ScrollText, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+5', purpose: 'Every change made to the company, by whom and when.' },
-  { id: 'customers', label: 'Customers', icon: Users, group: 'Ledgers', release: 'v0.3.0', available: false, purpose: 'Customer records, credit limits, statements and aged debtors (the sales ledger).' },
-  { id: 'sales', label: 'Sales & Invoicing', icon: Receipt, group: 'Ledgers', release: 'v0.3.0', available: false, purpose: 'Sales invoices, credit notes, receipts, refunds and recurring invoices.' },
-  { id: 'suppliers', label: 'Suppliers', icon: Truck, group: 'Ledgers', release: 'v0.3.0', available: false, purpose: 'Supplier records, statements and aged creditors (the purchase ledger).' },
-  { id: 'purchases', label: 'Purchases', icon: ShoppingCart, group: 'Ledgers', release: 'v0.3.0', available: false, purpose: 'Purchase orders, supplier bills, credit notes and payments.' },
-  { id: 'bank', label: 'Bank', icon: Landmark, group: 'Ledgers', release: 'v0.4.0', available: false, purpose: 'Bank and cash accounts, CSV imports, matching and bank reconciliation.' },
-  { id: 'nominal', label: 'Nominal Ledger', icon: BookOpen, group: 'Ledgers', release: 'v0.2.0', available: false, purpose: 'Chart of accounts, journals, reversals and the double-entry engine.' },
-  { id: 'vat', label: 'VAT', icon: Calculator, group: 'Ledgers', release: 'v0.4.0', available: false, purpose: 'VAT codes, effective-dated rates and the nine-box VAT return.' },
-  { id: 'reports', label: 'Reports', icon: BarChart3, group: 'Ledgers', release: 'v0.5.0', available: false, purpose: 'Trial Balance, Profit & Loss, Balance Sheet, aged reports and exports.' },
-  { id: 'fixed-assets', label: 'Fixed Assets', icon: Wallet, group: 'Tools', release: 'v0.8.0', available: false, purpose: 'Asset register, depreciation and disposals.' },
-  { id: 'accountant', label: 'Accountant Tools', icon: Scale, group: 'Tools', release: 'v0.8.0', available: false, purpose: 'Accruals, prepayments, budgets and year-end adjustments.' },
-  { id: 'payroll', label: 'Payroll (Training)', icon: Users, group: 'Tools', release: 'v0.8.0+', available: false, purpose: 'Training payroll simulator: PAYE, NI, pensions and payslips. Not a certified payroll service.' },
-  { id: 'simulators', label: 'Simulated Services', icon: PlugZap, group: 'Tools', release: 'v0.8.0+', available: false, purpose: 'DEMO bank feeds, HMRC VAT and RTI submission simulators. Nothing is sent to real services.' },
-  { id: 'practice', label: 'Practice Mode', icon: GraduationCap, group: 'Tools', release: 'v1.0.0', available: false, purpose: 'Assessed practice tasks with feedback checked against your real entries.' },
+  { id: 'customers', label: 'Customers', icon: Users, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Customer records, credit limits, statements and aged debtors (the sales ledger).' },
+  { id: 'sales', label: 'Sales & Invoicing', icon: Receipt, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Sales invoices, credit notes, receipts, refunds and recurring invoices.' },
+  { id: 'suppliers', label: 'Suppliers', icon: Truck, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Supplier records, statements and aged creditors (the purchase ledger).' },
+  { id: 'purchases', label: 'Purchases', icon: ShoppingCart, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Purchase orders, supplier bills, credit notes and payments.' },
+  { id: 'bank', label: 'Bank', icon: Landmark, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Bank and cash accounts, CSV imports, matching and bank reconciliation.' },
+  { id: 'nominal', label: 'Nominal Ledger', icon: BookOpen, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Chart of accounts, journals, reversals and every posted transaction.' },
+  { id: 'vat', label: 'VAT', icon: Calculator, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'VAT codes, effective-dated rates and the nine-box VAT return.' },
+  { id: 'reports', label: 'Reports', icon: BarChart3, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Trial Balance, Profit & Loss, Balance Sheet, aged reports and exports.' },
+  { id: 'fixed-assets', label: 'Fixed Assets', icon: Wallet, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Asset register, depreciation and disposals.' },
+  { id: 'accountant', label: 'Accountant Tools', icon: Scale, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Accruals, prepayments, budgets and year-end adjustments.' },
+  { id: 'payroll', label: 'Payroll (Training)', icon: Users, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Training payroll simulator: PAYE, NI, pensions and payslips. Not a certified payroll service.' },
+  { id: 'simulators', label: 'Simulated Services', icon: PlugZap, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'DEMO bank feeds, HMRC VAT and RTI submission simulators. Nothing is sent to real services.' },
+  { id: 'practice', label: 'Practice Mode', icon: GraduationCap, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Assessed practice tasks with feedback checked against your real entries.' },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'Tools', release: 'v0.1.0', available: true, purpose: 'Beginner Mode, demo users, training data and application information.' },
   { id: 'help', label: 'Help & Glossary', icon: CircleHelp, group: 'Tools', release: 'v0.1.0', available: true, shortcut: 'F1', purpose: 'Accounting terms explained in plain English and keyboard shortcuts.' }
 ]

@@ -5,7 +5,7 @@ import { AppError } from '../errors'
 import type { ServiceContext } from '../services/context'
 import * as companies from '../services/company-service'
 import * as settings from '../services/settings-service'
-import { listAudit } from '../services/audit-service'
+import { listAudit, writeAudit } from '../services/audit-service'
 import { resetTrainingCompany } from '../seed/training-company'
 
 type Permission = 'read' | 'write' | 'manage'
@@ -63,7 +63,15 @@ export function createRouter(db: Db, meta: AppMeta) {
     'company:addFinancialYear': { permission: 'manage', handler: (ctx, i) => companies.addFinancialYear(ctx, i.companyId) },
     'company:setPeriodLock': { permission: 'manage', handler: (ctx, i) => companies.setPeriodLock(ctx, i.periodId, i.locked) },
     'company:resetTrainingCompany': { permission: 'manage', handler: (ctx) => resetTrainingCompany(ctx) },
-    'audit:list': { permission: 'read', handler: (ctx, i) => listAudit(ctx, i.companyId, i.limit) }
+    'audit:list': { permission: 'read', handler: (ctx, i) => listAudit(ctx, i.companyId, i.limit) },
+    // Ledger modules record their own actions in the audit trail.
+    'audit:record': {
+      permission: 'write',
+      handler: async (ctx, i) => {
+        await writeAudit(ctx.db, ctx, i)
+        return null
+      }
+    }
   }
 
   return async function handle(channel: string, payload: unknown): Promise<IpcResult<unknown>> {

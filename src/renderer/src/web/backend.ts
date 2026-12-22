@@ -473,6 +473,14 @@ const routes: { [C in IpcChannel]: { permission: Permission; handler: Handler } 
         .sort((a, b) => b.seq - a.seq)
         .slice(0, i.limit)
         .map(({ companyId: _c, seq: _s, ...entry }) => entry)
+  },
+  'audit:record': {
+    permission: 'write',
+    handler: (i) => {
+      requireCompany(i.companyId)
+      transaction(() => writeAudit(i))
+      return null
+    }
   }
 }
 
@@ -507,6 +515,6 @@ export function createWebBackend(): LedgerDeskApi {
 
 /** Remove every change made in this browser and start again with the training company only. */
 export function clearWebDemo(): void {
-  localStorage.removeItem(STORAGE_KEY)
+  for (const key of Object.keys(localStorage)) if (key.startsWith('ledgerdesk-')) localStorage.removeItem(key)
   db = emptyStore()
 }

@@ -3,6 +3,7 @@ import type { AppInfo } from '@shared/ipc-contract'
 import { api } from '../lib/api'
 import { BeginnerNote, Confirm, InfoTip, PageHeader } from '../components/ui'
 import { useApp, useCan } from '../state/app-state'
+import { forgetBooks } from '../books/store'
 
 export function SettingsPage() {
   const { settings, refresh, run } = useApp()
@@ -15,7 +16,12 @@ export function SettingsPage() {
 
   const reset = async () => {
     setConfirmReset(false)
-    if (await run(() => api('company:resetTrainingCompany'), 'Training company reset to its starting data')) await refresh()
+    const old = (await run(() => api('company:list', { includeArchived: true })))?.filter((c) => c.isTraining) ?? []
+    if (await run(() => api('company:resetTrainingCompany'), 'Training company reset to its starting data')) {
+      // The ledgers of the old training company go with it.
+      for (const c of old) forgetBooks(c.id)
+      await refresh()
+    }
   }
 
   return (

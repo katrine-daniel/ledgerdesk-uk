@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import type { AuditEntry, FinancialYearView } from '@shared/ipc-contract'
 import { formatUkDate, todayIso } from '@shared/dates'
 import { api } from '../lib/api'
-import { MODULES } from '../lib/modules'
-import { BeginnerNote, Badge, InfoTip, PageHeader } from '../components/ui'
+import { useBooks, money } from '../books/ui'
+import { accountBalance, profitAndLoss } from '../books/reports'
+import { contactBalance, itemOutstanding, ITEM_INFO } from '../books/engine'
+import { BeginnerNote, InfoTip, PageHeader } from '../components/ui'
 import { useApp } from '../state/app-state'
 
 export function DashboardPage() {
@@ -31,9 +33,9 @@ export function DashboardPage() {
       <PageHeader title="Dashboard" subtitle={`${company.name}${company.isTraining ? ' · Training company (fictional data)' : ''}`} />
       <div className="flex-1 space-y-3 overflow-auto p-4">
         <BeginnerNote title="Welcome to LedgerDesk UK">
-          This is the home screen for the open company. In this first release (v0.1.0) you can set up and manage companies, financial years and
-          accounting periods, lock periods and review the audit trail. Bank balances, sales, purchases and VAT figures will appear here once the
-          accounting engine and ledgers are added — they will always come from real posted transactions, never sample numbers.
+          This is the home screen for the open company. Start with Customers and Suppliers, then raise invoices in Sales &amp; Invoicing, enter bills in
+          Purchases and record money in Bank. Every figure below comes from the transactions you have posted; nothing is sample data. Practice Mode
+          (under Tools) gives you a list of tasks to work through.
         </BeginnerNote>
 
         {missingYear && (
@@ -67,21 +69,53 @@ export function DashboardPage() {
             <div className="border-t border-slate-200 px-3 py-1.5"><button className="text-[12px] text-accent-700 hover:underline" onClick={() => openTab('audit', 'Audit Trail')}>View full audit trail</button></div>
           </section>
 
-          <section className="panel">
-            <div className="panel-title">Release roadmap</div>
-            <ul className="text-[12.5px]">
-              {MODULES.filter((m) => m.group !== 'Company' && m.id !== 'settings' && m.id !== 'help').map((m) => (
-                <li key={m.id} className="flex items-center gap-2 border-b border-slate-100 px-3 py-1">
-                  <m.icon size={13} className="text-slate-500" />
-                  <span className="flex-1">{m.label}</span>
-                  {m.available ? <Badge tone="green">Ready</Badge> : <Badge tone="slate">{m.release}</Badge>}
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Summary yearStart={currentYear?.startDate} />
         </div>
       </div>
     </div>
+  )
+}
+
+function Summary({ yearStart }: { yearStart?: string }) {
+  const { data } = useBooks()
+  const { openTab } = useApp()
+  if (!data) return null
+  const today = todayIso()
+  const banks = data.accounts.filter((a) => a.group === 'BANK').reduce((s, a) => s + accountBalance(data, a.code), 0)
+  const debtors = data.contacts.filter((c) => c.kind === 'CUSTOMER').reduce((s, c) => s + contactBalance(data, c.id), 0)
+  const creditors = data.contacts.filter((c) => c.kind === 'SUPPLIER').reduce((s, c) => s + contactBalance(data, c.id), 0)
+  const overdue = data.items.filter((i) => (i.kind === 'SI' || i.kind === 'SF') && i.dueDate < today).reduce((s, i) => s + itemOutstanding(data, i), 0)
+  const vat = -['2100', '2110', '2120'].reduce((s, c) => s + accountBalance(data, c), 0)
+  const profit = yearStart ? profitAndLoss(data, yearStart, today).netProfit : 0
+  const recent = [...data.items].filter((i) => !i.voided).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
+  const row = (label: string, value: string, page: Parameters<typeof openTab>[0], title: string, tone = '') => (
+    <li className="flex items-center justify-between border-b border-slate-100 px-3 py-1.5">
+      <button className="text-left text-accent-700 hover:underline" onClick={() => openTab(page, title)}>{label}</button>
+      <span className={`num font-semibold ${tone}`}>{value}</span>
+    </li>
+  )
+  return (
+    <section className="panel">
+      <div className="panel-title">Key figures</div>
+      <ul className="text-[12.5px]">
+        {row('Money in the bank', money(banks), 'bank', 'Bank', banks < 0 ? 'text-red-700' : '')}
+        {row('Customers owe', money(debtors), 'customers', 'Customers')}
+        {row('Overdue from customers', money(overdue), 'customers', 'Customers', overdue > 0 ? 'text-red-700' : '')}
+        {row('Owed to suppliers', money(creditors), 'suppliers', 'Suppliers')}
+        {row(vat >= 0 ? 'VAT owed to HMRC' : 'VAT to reclaim', money(Math.abs(vat)), 'vat', 'VAT')}
+        {row('Profit this financial year', money(profit), 'reports', 'Reports', profit < 0 ? 'text-red-700' : 'text-emerald-700')}
+      </ul>
+      <div className="panel-title border-t">Latest documents</div>
+      <ul className="text-[12.5px]">
+        {recent.map((i) => (
+          <li key={i.id} className="flex justify-between border-b border-slate-100 px-3 py-1">
+            <span>{ITEM_INFO[i.kind].label} {i.number}</span>
+            <span className="num">{money(i.gross)}</span>
+          </li>
+        ))}
+        {!recent.length && <li className="px-3 py-2 text-slate-500">No invoices, bills or payments yet.</li>}
+      </ul>
+    </section>
   )
 }
 
