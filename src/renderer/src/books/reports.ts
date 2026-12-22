@@ -20,11 +20,13 @@ export function accountBalance(d: BooksData, code: string, range: Range = {}): P
   return total
 }
 
-export function allBalances(d: BooksData, range: Range = {}, exclude?: (t: Txn) => boolean): Map<string, { debit: Pence; credit: Pence }> {
+/** department: a code, '__NONE__' for lines with no department, or undefined for everything. */
+export function allBalances(d: BooksData, range: Range = {}, exclude?: (t: Txn) => boolean, department?: string): Map<string, { debit: Pence; credit: Pence }> {
   const map = new Map<string, { debit: Pence; credit: Pence }>()
   for (const t of d.txns) {
     if (!inRange(t.date, range) || exclude?.(t)) continue
     for (const l of t.lines) {
+      if (department !== undefined && (department === '__NONE__' ? !!l.departmentCode : l.departmentCode !== department)) continue
       const cur = map.get(l.accountCode) ?? { debit: 0, credit: 0 }
       cur.debit += l.debit
       cur.credit += l.credit
@@ -71,8 +73,8 @@ function section(d: BooksData, title: string, groups: AccountGroup[], balances: 
 }
 
 /** Profit and loss for a date range. Year-end closing entries are left out so closed years still report. */
-export function profitAndLoss(d: BooksData, from: string, to: string) {
-  const b = allBalances(d, { from, to }, (t) => t.type === 'YEAR_END')
+export function profitAndLoss(d: BooksData, from: string, to: string, department?: string) {
+  const b = allBalances(d, { from, to }, (t) => t.type === 'YEAR_END', department)
   const sales = section(d, 'Sales', ['SALES'], b, -1)
   const costOfSales = section(d, 'Cost of sales', ['COST_OF_SALES'], b, 1)
   const otherIncome = section(d, 'Other income', ['OTHER_INCOME'], b, -1)

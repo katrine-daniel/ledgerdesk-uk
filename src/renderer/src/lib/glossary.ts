@@ -194,5 +194,11 @@ export const GLOSSARY: Record<string, HelpTopic> = {
   daysOverdue: {
     term: 'Days overdue',
     what: 'How many days have passed since an invoice\'s due date (invoice date plus the customer\'s payment terms) without it being paid.'
+  },
+  department: {
+    term: 'Department (cost centre)',
+    what: 'An optional label on a transaction line showing which part of the business it belongs to, for example Retail or Online.',
+    why: 'It lets you run the Profit and Loss for each department and see which parts of the business make money.',
+    example: 'Sales of £1,000 tagged RETAIL and £600 tagged ONLINE show up separately when the P&L is filtered by department.'
   }
 }

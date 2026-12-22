@@ -30,6 +30,7 @@ import type {
 import { calculatePayslip, taxPeriodFor } from './payroll'
 import { computeVatReturn, accountBalance } from './reports'
 import { averageCost, moveStockInside, reverseStockForSource } from './stock'
+import { requireDepartment } from './departments'
 
 export interface BooksCtx {
   company: CompanyDetail
@@ -257,7 +258,8 @@ export function journalInside(d: BooksData, ctx: BooksCtx, input: { date: string
   if (type === 'JOURNAL' && input.lines.some((l) => controls.includes(l.accountCode))) {
     throw new BooksError('Debtors and creditors control accounts can only be changed through Customers and Suppliers, so the ledgers stay in balance')
   }
-  return post(d, ctx, { type, date: input.date, reference: input.reference, description: input.description, lines: input.lines.map((l) => ({ ...l })) })
+  input.lines.forEach((l) => requireDepartment(d, l.departmentCode))
+  return post(d, ctx, { type, date: input.date, reference: input.reference, description: input.description, lines: input.lines.map((l) => { const { departmentCode, ...rest } = l; return departmentCode ? { ...rest, departmentCode } : rest }) })
 }
 
 const REVERSIBLE: TxnType[] = ['JOURNAL', 'BANK_PAYMENT', 'BANK_RECEIPT', 'BANK_TRANSFER', 'ACCRUAL', 'PREPAYMENT']
@@ -435,6 +437,7 @@ export function buildLines(d: BooksData, ctx: BooksCtx, date: string, lines: Ite
     }
     const line: ItemLine = { description: l.description.trim(), quantity: l.quantity, unitPrice: l.unitPrice, accountCode: l.accountCode, vatCode: ctx.company.vatRegistered ? l.vatCode : 'O', net, vat }
     if (l.productId) line.productId = l.productId
+    requireDepartment(d, l.departmentCode)
     if (l.departmentCode) line.departmentCode = l.departmentCode
     out.push(line)
   }
@@ -687,6 +690,7 @@ export function bankEntryInside(d: BooksData, ctx: BooksCtx, input: BankEntryInp
       if (controls.includes(l.accountCode)) throw new BooksError('Use Customers or Suppliers to record money from customers or to suppliers')
       if (bankAccounts(d).some((b) => b.code === l.accountCode)) throw new BooksError('Use a bank transfer to move money between bank accounts')
       const vat = ctx.company.vatRegistered ? (l.vatOverride ?? applyBasisPoints(l.net, vatRate(d, l.vatCode, input.date))) : 0
+      requireDepartment(d, l.departmentCode)
       out.push({ accountCode: l.accountCode, debit: moneyIn ? 0 : l.net, credit: moneyIn ? l.net : 0, description: l.description, ...(l.departmentCode ? { departmentCode: l.departmentCode } : {}) })
       parts.push({ code: ctx.company.vatRegistered ? l.vatCode : 'O', net: l.net, vat })
     }

@@ -118,6 +118,18 @@ export function BankSelect({ data, value, onChange, className = '' }: { data: Bo
   return <AccountSelect data={data} value={value} onChange={onChange} filter={(a) => a.group === 'BANK'} className={className} placeholder="Choose bank account…" />
 }
 
+/** Optional department picker; renders nothing when the company has no active departments. */
+export function DepartmentSelect({ data, value, onChange, className = '' }: { data: BooksData; value: string; onChange: (code: string) => void; className?: string }) {
+  const list = data.departments.filter((x) => x.active || x.code === value)
+  if (!list.length) return null
+  return (
+    <select className={`input ${className}`} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Department">
+      <option value="">—</option>
+      {list.map((x) => <option key={x.code} value={x.code}>{x.code} – {x.name}</option>)}
+    </select>
+  )
+}
+
 export function DateInput({ value, onChange, className = '', min, max }: { value: string; onChange: (d: string) => void; className?: string; min?: string; max?: string }) {
   return <input type="date" className={`input ${className}`} value={value} min={min} max={max} onChange={(e) => onChange(e.target.value)} />
 }

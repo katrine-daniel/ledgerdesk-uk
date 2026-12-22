@@ -8,6 +8,7 @@ import { agedReport, balanceSheet, budgetVsActual, downloadCsv, profitAndLoss, t
 import type { BooksData, ItemKind } from '../../books/types'
 import { DateInput, NoCompany, ReportTable, money, ukDate, useBooks, yearRange } from '../../books/ui'
 import { PrintArea } from './print'
+import { NO_DEPARTMENT } from '../../books/departments'
 
 type ReportId = 'tb' | 'pl' | 'bs' | 'aged-debtors' | 'aged-creditors' | 'sales-day' | 'purchase-day' | 'budget'
 
@@ -29,9 +30,11 @@ export function ReportsPage() {
   const [report, setReport] = useState<ReportId>('tb')
   const [from, setFrom] = useState(def.from)
   const [to, setTo] = useState(def.to)
+  const [dept, setDept] = useState('')
   if (!data || !ctx || !company) return <NoCompany />
   const meta = REPORTS.find((r) => r.id === report)!
-  const built = build(data, report, from, to)
+  const built = build(data, report, from, to, dept || undefined)
+  const deptName = dept === NO_DEPARTMENT ? 'No department' : data.departments.find((x) => x.code === dept)?.name
   return (
     <div className="flex h-full">
       <div className="w-52 shrink-0 border-r border-slate-300 bg-white py-2">
@@ -54,11 +57,20 @@ export function ReportsPage() {
           <div className="flex gap-3">
             {meta.range && <Field label="From"><DateInput value={from} onChange={setFrom} /></Field>}
             <Field label={meta.range ? 'To' : 'As at'}><DateInput value={to} onChange={setTo} /></Field>
+            {report === 'pl' && data.departments.length > 0 && (
+              <Field label="Department" info="department">
+                <select className="input w-56" value={dept} onChange={(e) => setDept(e.target.value)}>
+                  <option value="">All departments (whole business)</option>
+                  {data.departments.map((x) => <option key={x.code} value={x.code}>{x.code} – {x.name}</option>)}
+                  <option value={NO_DEPARTMENT}>Lines with no department</option>
+                </select>
+              </Field>
+            )}
           </div>
           <PrintArea>
             <div className="mb-2">
               <div className="text-[15px] font-semibold text-navy-900">{company.name}</div>
-              <div className="text-[12.5px] text-slate-600">{meta.label} {meta.range ? `${ukDate(from)} to ${ukDate(to)}` : `as at ${ukDate(to)}`}</div>
+              <div className="text-[12.5px] text-slate-600">{meta.label} {meta.range ? `${ukDate(from)} to ${ukDate(to)}` : `as at ${ukDate(to)}`}{report === 'pl' && deptName ? ` · Department: ${dept === NO_DEPARTMENT ? '' : `${dept} `}${deptName}` : ''}</div>
             </div>
             <div className="panel">{built.view}</div>
           </PrintArea>
@@ -83,7 +95,7 @@ function sectionRows(s: StatementSection, csv: Csv): ReactNode[][] {
   return rows
 }
 
-function build(data: BooksData, id: ReportId, from: string, to: string): { view: ReactNode; csv: Csv } {
+function build(data: BooksData, id: ReportId, from: string, to: string, dept?: string): { view: ReactNode; csv: Csv } {
   switch (id) {
     case 'tb': {
       const tb = trialBalance(data, to)
@@ -93,7 +105,7 @@ function build(data: BooksData, id: ReportId, from: string, to: string): { view:
       }
     }
     case 'pl': {
-      const pl = profitAndLoss(data, from, to)
+      const pl = profitAndLoss(data, from, to, dept)
       const csv: Csv = [['Line', 'Amount', 'Total']]
       const rows = [
         ...sectionRows(pl.sales, csv),

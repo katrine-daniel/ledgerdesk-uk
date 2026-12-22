@@ -6,8 +6,9 @@ import { BeginnerNote, Badge, Field, Modal, PageHeader } from '../../components/
 import { useApp, useCan } from '../../state/app-state'
 import { postJournal, reverseTxn, saveAccount, setAccountActive } from '../../books/engine'
 import { accountActivity, accountBalance } from '../../books/reports'
-import type { Account, AccountGroup, AccountType, BooksData, Txn } from '../../books/types'
-import { AccountSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, money, moneyOrBlank, today, ukDate, useBooks, yearRange } from '../../books/ui'
+import type { Department, Account, AccountGroup, AccountType, BooksData, Txn } from '../../books/types'
+import { saveDepartment, setDepartmentActive } from '../../books/departments'
+import { AccountSelect, DateInput, DepartmentSelect, MoneyInput, NoCompany, ReportTable, SubTabs, money, moneyOrBlank, today, ukDate, useBooks, yearRange } from '../../books/ui'
 
 const GROUPS: { group: AccountGroup; type: AccountType; label: string }[] = [
   { group: 'FIXED_ASSET', type: 'ASSET', label: 'Fixed asset' },
@@ -49,7 +50,7 @@ export const TXN_LABELS: Record<Txn['type'], string> = {
   BAD_DEBT_RELIEF: 'VAT bad debt relief'
 }
 
-type Tab = 'chart' | 'journal' | 'txns' | 'activity'
+type Tab = 'chart' | 'journal' | 'txns' | 'activity' | 'departments'
 
 export function NominalPage() {
   const { data, ctx } = useBooks()
@@ -65,7 +66,8 @@ export function NominalPage() {
           { id: 'chart', label: 'Chart of accounts' },
           { id: 'journal', label: 'New journal' },
           { id: 'txns', label: 'Transactions' },
-          { id: 'activity', label: 'Account activity' }
+          { id: 'activity', label: 'Account activity' },
+          { id: 'departments', label: 'Departments' }
         ]}
       />
       <div className="min-h-0 flex-1 overflow-auto">
@@ -73,6 +75,7 @@ export function NominalPage() {
         {tab === 'journal' && <JournalForm data={data} onPosted={() => setTab('txns')} />}
         {tab === 'txns' && <TransactionList data={data} />}
         {tab === 'activity' && <AccountActivity data={data} />}
+        {tab === 'departments' && <Departments data={data} />}
       </div>
     </div>
   )
@@ -157,6 +160,7 @@ interface JLine {
   description: string
   debit: Pence | null
   credit: Pence | null
+  departmentCode?: string
 }
 
 const blankLine = (): JLine => ({ accountCode: '', description: '', debit: null, credit: null })
@@ -169,13 +173,14 @@ function JournalForm({ data, onPosted }: { data: BooksData; onPosted: () => void
   const [reference, setReference] = useState('')
   const [description, setDescription] = useState('')
   const [lines, setLines] = useState<JLine[]>([blankLine(), blankLine()])
+  const depts = data.departments.some((x) => x.active)
   const dr = sumPence(lines.map((l) => l.debit ?? 0))
   const cr = sumPence(lines.map((l) => l.credit ?? 0))
   const set = (i: number, patch: Partial<JLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   const postIt = async () => {
     if (!ctx) return
     const ok = await run(
-      () => postJournal(ctx, { date, reference, description, lines: lines.filter((l) => l.accountCode).map((l) => ({ accountCode: l.accountCode, description: l.description, debit: l.debit ?? 0, credit: l.credit ?? 0 })) }),
+      () => postJournal(ctx, { date, reference, description, lines: lines.filter((l) => l.accountCode).map((l) => ({ accountCode: l.accountCode, description: l.description, debit: l.debit ?? 0, credit: l.credit ?? 0, departmentCode: l.departmentCode || undefined })) }),
       'Journal posted'
     )
     if (ok) {
@@ -201,6 +206,7 @@ function JournalForm({ data, onPosted }: { data: BooksData; onPosted: () => void
             <tr>
               <th className="w-[38%] px-2 py-1 text-left">Account</th>
               <th className="px-2 py-1 text-left">Line detail</th>
+              {depts && <th className="w-32 px-2 py-1 text-left">Department</th>}
               <th className="w-32 px-2 py-1 text-right">Debit</th>
               <th className="w-32 px-2 py-1 text-right">Credit</th>
               <th className="w-8" />
@@ -211,6 +217,7 @@ function JournalForm({ data, onPosted }: { data: BooksData; onPosted: () => void
               <tr key={i}>
                 <td className="px-1 py-0.5"><AccountSelect data={data} value={l.accountCode} onChange={(v) => set(i, { accountCode: v })} /></td>
                 <td className="px-1 py-0.5"><input className="input" value={l.description} onChange={(e) => set(i, { description: e.target.value })} /></td>
+                {depts && <td className="px-1 py-0.5"><DepartmentSelect data={data} value={l.departmentCode ?? ''} onChange={(v) => set(i, { departmentCode: v })} /></td>}
                 <td className="px-1 py-0.5"><MoneyInput value={l.debit} onChange={(v) => set(i, { debit: v, credit: v ? null : l.credit })} /></td>
                 <td className="px-1 py-0.5"><MoneyInput value={l.credit} onChange={(v) => set(i, { credit: v, debit: v ? null : l.debit })} /></td>
                 <td className="px-1 text-center">
@@ -222,6 +229,7 @@ function JournalForm({ data, onPosted }: { data: BooksData; onPosted: () => void
           <tfoot>
             <tr className="border-t border-slate-300 font-semibold">
               <td className="px-2 py-1"><button className="btn" onClick={() => setLines((ls) => [...ls, blankLine()])}><Plus size={13} /> Add line</button></td>
+              {depts && <td />}
               <td className="px-2 text-right">Totals</td>
               <td className="num px-2 text-right">{money(dr)}</td>
               <td className="num px-2 text-right">{money(cr)}</td>
@@ -348,5 +356,56 @@ function AccountActivity({ data }: { data: BooksData }) {
       )}
       {open && <TxnDetail data={data} txn={open} onClose={() => setOpen(null)} />}
     </div>
+  )
+}
+
+function Departments({ data }: { data: BooksData }) {
+  const { ctx } = useBooks()
+  const { run } = useApp()
+  const canManage = useCan('manage')
+  const [editing, setEditing] = useState<{ dept: Department; isNew: boolean } | null>(null)
+  const [selected, setSelected] = useState<Department | null>(null)
+  const current = selected ? data.departments.find((x) => x.code === selected.code) ?? null : null
+  const used = (code: string) => data.txns.reduce((n, t) => n + t.lines.filter((l) => l.departmentCode === code).length, 0)
+  return (
+    <div className="flex h-full flex-col p-3">
+      <BeginnerNote title="Departments (cost centres)">
+        A department is an optional label on a transaction line, for example RETAIL, ONLINE or INSTALL, so you can see the profit or loss of each part of the business. Once at least one department exists, a Department column appears on invoices, bills, bank entries and journals. Leave it blank for lines that belong to the whole business. Run the Profit and Loss report for one department from Reports.
+      </BeginnerNote>
+      <div className="my-2 flex gap-1.5">
+        <button className="btn btn-primary" disabled={!canManage} onClick={() => setEditing({ isNew: true, dept: { code: '', name: '', active: true } })}><Plus size={13} /> New department</button>
+        <button className="btn" disabled={!canManage || !current} onClick={() => current && setEditing({ isNew: false, dept: current })}>Edit</button>
+        <button className="btn" disabled={!canManage || !current} onClick={() => current && ctx && run(() => setDepartmentActive(ctx, current.code, !current.active), current.active ? 'Department made inactive' : 'Department re-activated')}>{current && !current.active ? 'Re-activate' : 'Make inactive'}</button>
+        {!canManage && <span className="self-center text-[12px] text-slate-500">Only Administrators and Accountants can change departments.</span>}
+      </div>
+      <div className="min-h-0 flex-1 border border-slate-300 bg-white">
+        <DataTable
+          rows={data.departments}
+          rowKey={(x) => x.code}
+          onSelect={setSelected}
+          onOpen={(x) => canManage && setEditing({ isNew: false, dept: x })}
+          emptyText="No departments yet. They are optional: add some if you want profit and loss by part of the business."
+          columns={[
+            { key: 'code', header: 'Code', width: 110, value: (x) => x.code },
+            { key: 'name', header: 'Name', width: 280, value: (x) => x.name, render: (x) => <span className={x.active ? '' : 'text-slate-400 line-through'}>{x.name}</span> },
+            { key: 'used', header: 'Lines posted', width: 110, align: 'right', value: (x) => used(x.code) },
+            { key: 'st', header: '', width: 100, value: (x) => (x.active ? 1 : 0), render: (x) => (x.active ? null : <Badge tone="slate">Inactive</Badge>) }
+          ]}
+        />
+      </div>
+      {editing && ctx && <DepartmentForm initial={editing.dept} isNew={editing.isNew} onClose={() => setEditing(null)} onSave={async (x) => { if (await run(() => saveDepartment(ctx, x, editing.isNew).then(() => true), 'Department saved')) setEditing(null) }} />}
+    </div>
+  )
+}
+
+function DepartmentForm({ initial, isNew, onClose, onSave }: { initial: Department; isNew: boolean; onClose: () => void; onSave: (d: Department) => void }) {
+  const [x, setX] = useState(initial)
+  return (
+    <Modal title={isNew ? 'New department' : `Edit department ${x.code}`} onClose={onClose} width={420} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => onSave(x)}>Save</button></>}>
+      <div className="grid gap-3">
+        <Field label="Code" required hint="Up to 10 letters or numbers, e.g. RETAIL"><input className="input" value={x.code} disabled={!isNew} maxLength={10} onChange={(e) => setX({ ...x, code: e.target.value.toUpperCase() })} autoFocus={isNew} /></Field>
+        <Field label="Name" required><input className="input" value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} /></Field>
+      </div>
+    </Modal>
   )
 }

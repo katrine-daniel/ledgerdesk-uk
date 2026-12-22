@@ -28,6 +28,10 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   unallocated payments, and a suggested next letter. Printable 1st, 2nd and final reminder letters
   (print or save as PDF) recorded in a letters log and the Audit Trail, and printable customer
   statements with ageing.
+- Departments / cost centres: managed in Nominal Ledger → Departments. Once one exists, an optional
+  Department column appears on invoices, bills, credit notes, orders, bank payments and receipts and
+  journals; tags carry through to the ledger (and through voids and reversals). The Profit and Loss
+  report can be filtered by department or by lines with no department.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,

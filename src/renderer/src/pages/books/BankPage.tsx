@@ -6,7 +6,7 @@ import { useApp, useCan } from '../../state/app-state'
 import { addStatementLines, bankAccounts, bankEntry, bankMovement, bankTransfer, deleteStatementLine, matchStatementLine, reconcile, reconciledBalance, vatRate } from '../../books/engine'
 import { accountBalance } from '../../books/reports'
 import type { BooksData, StatementLine, Txn } from '../../books/types'
-import { AccountSelect, BankSelect, DateInput, Figure, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, today, ukDate, useBooks } from '../../books/ui'
+import { AccountSelect, BankSelect, DepartmentSelect, DateInput, Figure, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, today, ukDate, useBooks } from '../../books/ui'
 import { TXN_LABELS, TxnDetail } from './NominalPage'
 
 type Tab = 'accounts' | 'payment' | 'receipt' | 'transfer' | 'statement' | 'reconcile'
@@ -106,6 +106,7 @@ interface BLine {
   vatCode: string
   vat: Pence | null
   vatEdited: boolean
+  departmentCode?: string
 }
 
 function BankEntryForm({ data, kind, bankCode, prefill, onDone }: { data: BooksData; kind: 'PAYMENT' | 'RECEIPT'; bankCode: string; prefill: StatementLine | null; onDone: () => void }) {
@@ -116,6 +117,7 @@ function BankEntryForm({ data, kind, bankCode, prefill, onDone }: { data: BooksD
   const [date, setDate] = useState(prefill?.date ?? today())
   const [reference, setReference] = useState('')
   const [description, setDescription] = useState(prefill?.description ?? '')
+  const depts = data.departments.some((x) => x.active)
   const blank = (): BLine => ({ accountCode: kind === 'PAYMENT' ? '6990' : '4100', description: '', net: null, vatCode: vatOn ? 'S' : 'O', vat: null, vatEdited: false })
   const [lines, setLines] = useState<BLine[]>(() => {
     const l = blank()
@@ -144,7 +146,7 @@ function BankEntryForm({ data, kind, bankCode, prefill, onDone }: { data: BooksD
           reference,
           description,
           statementLineId: prefill?.id,
-          lines: lines.map((l) => ({ accountCode: l.accountCode, description: l.description, net: l.net ?? 0, vatCode: l.vatCode, vatOverride: l.vatEdited ? l.vat ?? 0 : undefined }))
+          lines: lines.map((l) => ({ accountCode: l.accountCode, description: l.description, net: l.net ?? 0, vatCode: l.vatCode, vatOverride: l.vatEdited ? l.vat ?? 0 : undefined, departmentCode: l.departmentCode || undefined }))
         }),
       kind === 'PAYMENT' ? 'Bank payment posted' : 'Bank receipt posted'
     )
@@ -169,6 +171,7 @@ function BankEntryForm({ data, kind, bankCode, prefill, onDone }: { data: BooksD
             <tr>
               <th className="w-72 px-2 py-1 text-left">Account</th>
               <th className="px-2 py-1 text-left">Details</th>
+              {depts && <th className="w-32 px-2 py-1 text-left">Department</th>}
               <th className="w-28 px-2 py-1 text-right">Net</th>
               {vatOn && <th className="w-40 px-2 py-1 text-left">VAT code</th>}
               {vatOn && <th className="w-28 px-2 py-1 text-right">VAT</th>}
@@ -180,6 +183,7 @@ function BankEntryForm({ data, kind, bankCode, prefill, onDone }: { data: BooksD
               <tr key={i}>
                 <td className="px-1 py-0.5"><AccountSelect data={data} value={l.accountCode} onChange={(v) => set(i, { accountCode: v })} filter={(a) => a.group !== 'BANK' && a.system !== 'DEBTORS' && a.system !== 'CREDITORS'} /></td>
                 <td className="px-1 py-0.5"><input className="input" value={l.description} onChange={(e) => set(i, { description: e.target.value })} /></td>
+                {depts && <td className="px-1 py-0.5"><DepartmentSelect data={data} value={l.departmentCode ?? ''} onChange={(v) => set(i, { departmentCode: v })} /></td>}
                 <td className="px-1 py-0.5"><MoneyInput value={l.net} onChange={(v) => set(i, { net: v })} /></td>
                 {vatOn && <td className="px-1 py-0.5"><VatSelect data={data} value={l.vatCode} onChange={(v) => set(i, { vatCode: v, vatEdited: false })} /></td>}
                 {vatOn && <td className="px-1 py-0.5"><MoneyInput value={vatOf(l)} onChange={(v) => set(i, { vat: v, vatEdited: true })} /></td>}

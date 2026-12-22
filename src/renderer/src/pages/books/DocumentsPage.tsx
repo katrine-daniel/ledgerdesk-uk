@@ -6,7 +6,7 @@ import { BeginnerNote, Badge, Field, Modal, PageHeader } from '../../components/
 import { useApp, useCan } from '../../state/app-state'
 import { addDays, allocate, contactBalance, createItem, ITEM_INFO, itemOutstanding, lineNet, vatRate, voidItem, type ItemLineInput } from '../../books/engine'
 import type { BooksData, Contact, Item, ItemKind } from '../../books/types'
-import { AccountSelect, BankSelect, ContactSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, moneyOrBlank, today, ukDate, useBooks } from '../../books/ui'
+import { DepartmentSelect, AccountSelect, BankSelect, ContactSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, moneyOrBlank, today, ukDate, useBooks } from '../../books/ui'
 import { PrintArea } from './print'
 import { stockPosition } from '../../books/stock'
 import { qty as fmtQty } from './ProductsPage'
@@ -109,6 +109,7 @@ interface Line {
   unitPrice: Pence | null
   accountCode: string
   vatCode: string
+  departmentCode?: string
 }
 
 function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind; onDone: () => void }) {
@@ -123,6 +124,7 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
   const [reference, setReference] = useState('')
   const [description, setDescription] = useState('')
   const contact = data.contacts.find((c) => c.id === contactId)
+  const depts = data.departments.some((x) => x.active)
   const blank = (c?: Contact): Line => ({ productId: '', description: '', quantity: '1', unitPrice: null, accountCode: c?.defaultAccount ?? (customer ? '4000' : '5000'), vatCode: company?.vatRegistered ? c?.defaultVatCode ?? 'S' : 'O' })
   const [lines, setLines] = useState<Line[]>([blank()])
   const vatOn = !!company?.vatRegistered
@@ -171,7 +173,7 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
 
   const save = async () => {
     if (!ctx) return
-    const input: ItemLineInput[] = lines.map((l, i) => ({ productId: l.productId || undefined, description: l.description, quantity: calc[i].q, unitPrice: l.unitPrice ?? 0, accountCode: l.accountCode, vatCode: l.vatCode }))
+    const input: ItemLineInput[] = lines.map((l, i) => ({ productId: l.productId || undefined, description: l.description, quantity: calc[i].q, unitPrice: l.unitPrice ?? 0, accountCode: l.accountCode, vatCode: l.vatCode, departmentCode: l.departmentCode || undefined }))
     const item = await run(() => createItem(ctx, { kind, contactId, date, dueDate: info.charge ? dueDate : undefined, reference, description, lines: input }), `${info.label} posted`)
     if (item) onDone()
   }
@@ -202,6 +204,7 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
               <th className="w-20 px-2 py-1 text-right">Qty</th>
               <th className="w-28 px-2 py-1 text-right">Unit price</th>
               <th className="w-56 px-2 py-1 text-left">Account</th>
+              {depts && <th className="w-32 px-2 py-1 text-left">Department</th>}
               {vatOn && <th className="w-36 px-2 py-1 text-left">VAT code</th>}
               <th className="w-24 px-2 py-1 text-right">Net</th>
               {vatOn && <th className="w-20 px-2 py-1 text-right">VAT</th>}
@@ -223,6 +226,7 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
                 <td className="px-1 py-0.5"><input className="input num text-right" value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} /></td>
                 <td className="px-1 py-0.5"><MoneyInput value={l.unitPrice} onChange={(v) => set(i, { unitPrice: v })} /></td>
                 <td className="px-1 py-0.5"><AccountSelect data={data} value={l.accountCode} onChange={(v) => set(i, { accountCode: v })} filter={(a) => (customer ? a.type === 'INCOME' : a.type === 'EXPENSE' || a.group === 'FIXED_ASSET' || a.group === 'CURRENT_ASSET')} /></td>
+                {depts && <td className="px-1 py-0.5"><DepartmentSelect data={data} value={l.departmentCode ?? ''} onChange={(v) => set(i, { departmentCode: v })} /></td>}
                 {vatOn && <td className="px-1 py-0.5"><VatSelect data={data} value={l.vatCode} onChange={(v) => set(i, { vatCode: v })} /></td>}
                 <td className="num px-2 text-right">{money(calc[i].net)}</td>
                 {vatOn && <td className="num px-2 text-right">{money(calc[i].vat)}</td>}
