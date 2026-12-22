@@ -8,6 +8,8 @@ import { addDays, allocate, contactBalance, createItem, ITEM_INFO, itemOutstandi
 import type { BooksData, Contact, Item, ItemKind } from '../../books/types'
 import { AccountSelect, BankSelect, ContactSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, moneyOrBlank, today, ukDate, useBooks } from '../../books/ui'
 import { PrintArea } from './print'
+import { stockPosition } from '../../books/stock'
+import { qty as fmtQty } from './ProductsPage'
 
 type Side = 'SALES' | 'PURCHASES'
 type Tab = 'list' | 'invoice' | 'credit' | 'money' | 'refund' | 'allocate'
@@ -101,6 +103,7 @@ function ItemList({ data, side, onOpen }: { data: BooksData; side: Side; onOpen:
 }
 
 interface Line {
+  productId: string
   description: string
   quantity: string
   unitPrice: Pence | null
@@ -120,7 +123,7 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
   const [reference, setReference] = useState('')
   const [description, setDescription] = useState('')
   const contact = data.contacts.find((c) => c.id === contactId)
-  const blank = (c?: Contact): Line => ({ description: '', quantity: '1', unitPrice: null, accountCode: c?.defaultAccount ?? (customer ? '4000' : '5000'), vatCode: company?.vatRegistered ? c?.defaultVatCode ?? 'S' : 'O' })
+  const blank = (c?: Contact): Line => ({ productId: '', description: '', quantity: '1', unitPrice: null, accountCode: c?.defaultAccount ?? (customer ? '4000' : '5000'), vatCode: company?.vatRegistered ? c?.defaultVatCode ?? 'S' : 'O' })
   const [lines, setLines] = useState<Line[]>([blank()])
   const vatOn = !!company?.vatRegistered
 
@@ -147,11 +150,28 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
       if (info.charge) setDueDate(addDays(date, c.paymentTermsDays))
     }
   }
+  const products = data.products.filter((p) => p.active).sort((a, b) => a.code.localeCompare(b.code))
+  const pickProduct = (i: number, id: string) => {
+    const p = products.find((x) => x.id === id)
+    if (!p) return set(i, { productId: '' })
+    set(i, { productId: id, description: p.description, unitPrice: customer ? p.salesPrice : p.costPrice, accountCode: customer ? p.salesAccount : p.purchaseAccount, vatCode: vatOn ? p.vatCode : 'O' })
+  }
+  const shortages = kind === 'SI'
+    ? lines
+        .map((l, i) => {
+          const p = products.find((x) => x.id === l.productId)
+          if (!p || p.type !== 'STOCK') return null
+          const wanted = lines.reduce((s, x, j) => s + (x.productId === p.id ? calc[j].q : 0), 0)
+          const have = stockPosition(data, p.id).quantity
+          return wanted > have && lines.findIndex((x) => x.productId === p.id) === i ? `${p.code}: ${fmtQty(have)} ${p.unit} in stock, ${fmtQty(wanted)} on this invoice` : null
+        })
+        .filter(Boolean)
+    : []
   const overLimit = customer && contact && contact.creditLimit > 0 && info.charge && contactBalance(data, contact.id) + net + vat > contact.creditLimit
 
   const save = async () => {
     if (!ctx) return
-    const input: ItemLineInput[] = lines.map((l, i) => ({ description: l.description, quantity: calc[i].q, unitPrice: l.unitPrice ?? 0, accountCode: l.accountCode, vatCode: l.vatCode }))
+    const input: ItemLineInput[] = lines.map((l, i) => ({ productId: l.productId || undefined, description: l.description, quantity: calc[i].q, unitPrice: l.unitPrice ?? 0, accountCode: l.accountCode, vatCode: l.vatCode }))
     const item = await run(() => createItem(ctx, { kind, contactId, date, dueDate: info.charge ? dueDate : undefined, reference, description, lines: input }), `${info.label} posted`)
     if (item) onDone()
   }
@@ -171,11 +191,13 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
         <Field label={customer ? 'Customer order number' : "Supplier's invoice number"}><input className="input" value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
         <Field label="Notes" className="col-span-3"><input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" /></Field>
       </div>
+      {shortages.length > 0 && <div className="border border-amber-300 bg-amber-50 px-3 py-1.5 text-[12.5px] text-amber-900">Not enough stock — {shortages.join('; ')}. You can still post the invoice; stock will show a negative quantity until more is received.</div>}
       {overLimit && <div className="border border-amber-300 bg-amber-50 px-3 py-1.5 text-[12.5px] text-amber-900">This invoice takes {contact!.name} over their credit limit of {money(contact!.creditLimit)}. You can still post it.</div>}
       <div className="panel">
         <table className="w-full text-[12.5px]">
           <thead className="bg-slate-100 text-slate-600">
             <tr>
+              {products.length > 0 && <th className="w-40 px-2 py-1 text-left">Product</th>}
               <th className="px-2 py-1 text-left">Description</th>
               <th className="w-20 px-2 py-1 text-right">Qty</th>
               <th className="w-28 px-2 py-1 text-right">Unit price</th>
@@ -189,6 +211,14 @@ function DocumentForm({ data, kind, onDone }: { data: BooksData; kind: ItemKind;
           <tbody>
             {lines.map((l, i) => (
               <tr key={i}>
+                {products.length > 0 && (
+                  <td className="px-1 py-0.5">
+                    <select className="input" value={l.productId} onChange={(e) => pickProduct(i, e.target.value)} aria-label="Product">
+                      <option value="">—</option>
+                      {products.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}
+                    </select>
+                  </td>
+                )}
                 <td className="px-1 py-0.5"><input className="input" value={l.description} onChange={(e) => set(i, { description: e.target.value })} placeholder="What was sold or bought" /></td>
                 <td className="px-1 py-0.5"><input className="input num text-right" value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} /></td>
                 <td className="px-1 py-0.5"><MoneyInput value={l.unitPrice} onChange={(v) => set(i, { unitPrice: v })} /></td>

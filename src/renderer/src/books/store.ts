@@ -4,7 +4,7 @@
  * replaces the stored books when it completes, so a failed action never leaves half-posted entries.
  */
 import { useSyncExternalStore } from 'react'
-import { emptyBooks } from './defaults'
+import { emptyBooks, normaliseBooks } from './defaults'
 import type { BooksData } from './types'
 
 export const BOOKS_KEY_PREFIX = 'ledgerdesk-books-v1:'
@@ -23,7 +23,7 @@ export function readBooks(companyId: string): BooksData {
   if (!data) {
     try {
       const raw = localStorage.getItem(key(companyId))
-      data = raw ? { ...emptyBooks(), ...(JSON.parse(raw) as BooksData) } : emptyBooks()
+      data = raw ? normaliseBooks(JSON.parse(raw) as Partial<BooksData>) : emptyBooks()
     } catch {
       data = emptyBooks()
     }

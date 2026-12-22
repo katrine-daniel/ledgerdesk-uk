@@ -63,6 +63,9 @@ export type TxnType =
   | 'PREPAYMENT'
   | 'YEAR_END'
   | 'REVERSAL'
+  | 'STOCK_JOURNAL'
+  | 'OPENING_BALANCE'
+  | 'BAD_DEBT_RELIEF'
 
 export interface TxnLine {
   accountCode: string
@@ -72,6 +75,8 @@ export interface TxnLine {
   contactId?: string
   /** Bank reconciliation this line was reconciled in. */
   reconciliationId?: string
+  /** Optional department / cost centre, used to analyse profit and loss. */
+  departmentCode?: string
 }
 
 export interface Txn {
@@ -141,6 +146,9 @@ export interface ItemLine {
   vatCode: string
   net: Pence
   vat: Pence
+  /** Product sold or bought on this line, if one was picked. */
+  productId?: string
+  departmentCode?: string
 }
 
 export interface Item {
@@ -266,6 +274,48 @@ export interface PayRun {
   rti?: { receipt: string; submittedAt: string }
 }
 
+export type ProductType = 'STOCK' | 'NON_STOCK' | 'SERVICE'
+
+export interface Product {
+  id: string
+  code: string
+  description: string
+  /** STOCK items have quantities tracked; NON_STOCK and SERVICE lines only fill in prices and accounts. */
+  type: ProductType
+  unit: string
+  salesPrice: Pence
+  costPrice: Pence
+  vatCode: string
+  salesAccount: string
+  purchaseAccount: string
+  /** Quantities are in hundredths (150 = 1.5). */
+  reorderLevel: number
+  reorderQuantity: number
+  preferredSupplierId?: string
+  active: boolean
+  createdAt: string
+}
+
+export type StockMoveType = 'OPENING' | 'ADJ_IN' | 'ADJ_OUT' | 'SALE' | 'SALE_RETURN' | 'PURCHASE' | 'PURCHASE_RETURN' | 'GOODS_RECEIVED' | 'VOID'
+
+/** A movement of stock in or out. Quantity in hundredths, positive = in; cost is the value change in pence. */
+export interface StockMove {
+  id: string
+  seq: number
+  productId: string
+  date: string
+  type: StockMoveType
+  quantity: number
+  cost: Pence
+  reference: string
+  reason: string
+  /** Invoice, bill, goods received note or adjustment that caused it. */
+  sourceId?: string
+  reversed?: boolean
+  createdBy: string
+  createdAt: string
+}
+
 export interface BooksData {
   version: 1
   accounts: Account[]
@@ -283,5 +333,7 @@ export interface BooksData {
   budgets: Record<string, Record<string, Pence>>
   employees: Employee[]
   payRuns: PayRun[]
+  products: Product[]
+  stockMoves: StockMove[]
   counters: Record<string, number>
 }

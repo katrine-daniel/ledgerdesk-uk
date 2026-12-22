@@ -114,5 +114,34 @@ export const GLOSSARY: Record<string, HelpTopic> = {
     term: 'Double-entry',
     what: 'Every transaction is recorded in at least two accounts: a debit in one and an equal credit in another.',
     example: 'A £1,200 customer payment: Debit Bank £1,200, Credit Trade Debtors £1,200.'
+  },
+  product: {
+    term: 'Product record',
+    what: 'A thing the business sells or buys, set up once with its code, description, prices, VAT code and nominal accounts.',
+    why: 'Picking a product on an invoice fills in the details and, for stock items, keeps the stock count right.',
+    example: 'CHAIR-01 Ergonomic office chair, sells at £150.00 + VAT, costs £85.00.'
+  },
+  stockItem: {
+    term: 'Stock item',
+    what: 'A product whose quantity is counted. Sales take it out of stock and purchases or goods received put it in. Non-stock items and services are not counted.',
+    example: 'Office chairs are stock items; delivery charges and installation are services.'
+  },
+  averageCost: {
+    term: 'Average cost (AVCO)',
+    what: 'A way of valuing stock: the cost of everything in stock divided by the quantity. Each new delivery re-calculates the average, and items sold are costed at it.',
+    example: '10 chairs at £80 and 10 at £90 give an average of £85; selling 5 takes £425 out of the stock value.'
+  },
+  reorderLevel: {
+    term: 'Re-order level',
+    what: 'The stock quantity at which you want to order more. Products at or below it appear on the Low stock report.'
+  },
+  stockValuation: {
+    term: 'Stock valuation',
+    what: 'The value of the goods still held at a date. It appears on the balance sheet as a current asset (1000 Stock) and reduces cost of sales.',
+    when: 'Post it at each month or year end, after a stock take.'
+  },
+  stockAdjustment: {
+    term: 'Stock adjustment',
+    what: 'A change to stock quantities that is not a sale or purchase, such as opening stock, a stock-take correction, damage or loss. A reason must be recorded.'
   }
 }

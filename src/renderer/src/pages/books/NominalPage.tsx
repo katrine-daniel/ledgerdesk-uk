@@ -43,7 +43,10 @@ export const TXN_LABELS: Record<Txn['type'], string> = {
   ACCRUAL: 'Accrual',
   PREPAYMENT: 'Prepayment',
   YEAR_END: 'Year end',
-  REVERSAL: 'Reversal'
+  REVERSAL: 'Reversal',
+  STOCK_JOURNAL: 'Stock valuation',
+  OPENING_BALANCE: 'Opening balance',
+  BAD_DEBT_RELIEF: 'VAT bad debt relief'
 }
 
 type Tab = 'chart' | 'journal' | 'txns' | 'activity'

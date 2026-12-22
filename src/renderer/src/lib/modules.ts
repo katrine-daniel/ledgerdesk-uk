@@ -18,7 +18,8 @@ import {
   Briefcase,
   GraduationCap,
   PlugZap,
-  Calculator
+  Calculator,
+  Package
 } from 'lucide-react'
 
 export type PageId =
@@ -42,6 +43,7 @@ export type PageId =
   | 'accountant'
   | 'simulators'
   | 'practice'
+  | 'products'
 
 export interface ModuleDef {
   id: PageId
@@ -65,6 +67,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'sales', label: 'Sales & Invoicing', icon: Receipt, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Sales invoices, credit notes, receipts, refunds and recurring invoices.' },
   { id: 'suppliers', label: 'Suppliers', icon: Truck, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Supplier records, statements and aged creditors (the purchase ledger).' },
   { id: 'purchases', label: 'Purchases', icon: ShoppingCart, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Purchase orders, supplier bills, credit notes and payments.' },
+  { id: 'products', label: 'Products', icon: Package, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Products and services, stock levels, stock adjustments, valuation (average cost) and low stock.' },
   { id: 'bank', label: 'Bank', icon: Landmark, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Bank and cash accounts, CSV imports, matching and bank reconciliation.' },
   { id: 'nominal', label: 'Nominal Ledger', icon: BookOpen, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Chart of accounts, journals, reversals and every posted transaction.' },
   { id: 'vat', label: 'VAT', icon: Calculator, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'VAT codes, effective-dated rates and the nine-box VAT return.' },

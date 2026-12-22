@@ -21,6 +21,7 @@ import { AccountantPage } from './pages/books/AccountantPage'
 import { PayrollPage } from './pages/books/PayrollPage'
 import { SimulatorsPage } from './pages/books/SimulatorsPage'
 import { PracticePage } from './pages/books/PracticePage'
+import { ProductsPage } from './pages/books/ProductsPage'
 import { CompanyForm } from './pages/CompanyForm'
 import { api } from './lib/api'
 
@@ -86,6 +87,7 @@ function Workspace() {
       case 'payroll': return <PayrollPage />
       case 'simulators': return <SimulatorsPage />
       case 'practice': return <PracticePage />
+      case 'products': return <ProductsPage />
       default: return moduleById(page).available ? null : <RoadmapPage page={page} />
     }
   }

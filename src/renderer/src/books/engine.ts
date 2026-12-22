@@ -29,6 +29,7 @@ import type {
 } from './types'
 import { calculatePayslip, taxPeriodFor } from './payroll'
 import { computeVatReturn, accountBalance } from './reports'
+import { averageCost, moveStockInside, reverseStockForSource } from './stock'
 
 export interface BooksCtx {
   company: CompanyDetail
@@ -83,7 +84,7 @@ export function monthEnd(month: string): string {
   return toIso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())
 }
 
-function can(ctx: BooksCtx, permission: 'write' | 'manage'): void {
+export function can(ctx: BooksCtx, permission: 'write' | 'manage'): void {
   const role = ctx.user.role
   const ok = permission === 'write' ? role !== 'READ_ONLY' : role === 'ADMINISTRATOR' || role === 'ACCOUNTANT'
   if (!ok) {
@@ -96,7 +97,7 @@ function can(ctx: BooksCtx, permission: 'write' | 'manage'): void {
 }
 
 /** Every date posted must be inside an accounting period that is open. */
-async function assertOpen(ctx: BooksCtx, ...dates: string[]): Promise<void> {
+export async function assertOpen(ctx: BooksCtx, ...dates: string[]): Promise<void> {
   const years = await api('company:financialYears', { companyId: ctx.company.id })
   for (const date of dates) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BooksError('Enter a valid date')
@@ -112,18 +113,18 @@ async function assertOpen(ctx: BooksCtx, ...dates: string[]): Promise<void> {
   }
 }
 
-async function audit(ctx: BooksCtx, action: string, entityType: string, summary: string, entityId?: string): Promise<void> {
+export async function audit(ctx: BooksCtx, action: string, entityType: string, summary: string, entityId?: string): Promise<void> {
   await api('audit:record', { companyId: ctx.company.id, action, entityType, entityId, summary })
 }
 
-function requireAccount(d: BooksData, code: string): Account {
+export function requireAccount(d: BooksData, code: string): Account {
   const acc = d.accounts.find((a) => a.code === code)
   if (!acc) throw new BooksError(`Account ${code} does not exist`)
   if (!acc.active) throw new BooksError(`Account ${code} ${acc.name} is inactive`)
   return acc
 }
 
-interface PostInput {
+export interface PostInput {
   type: TxnType
   date: string
   reference: string
@@ -134,7 +135,7 @@ interface PostInput {
 }
 
 /** Validate and record a balanced transaction. */
-function post(d: BooksData, ctx: BooksCtx, input: PostInput): Txn {
+export function post(d: BooksData, ctx: BooksCtx, input: PostInput): Txn {
   const lines = input.lines.filter((l) => l.debit !== 0 || l.credit !== 0)
   if (!lines.length) throw new BooksError('Nothing to post: every amount is zero')
   for (const l of lines) {
@@ -164,7 +165,7 @@ function post(d: BooksData, ctx: BooksCtx, input: PostInput): Txn {
   return txn
 }
 
-function addVatEntries(d: BooksData, txn: Txn, side: VatEntry['side'], basis: VatEntry['basis'], parts: { code: string; net: Pence; vat: Pence }[], sign: 1 | -1): void {
+export function addVatEntries(d: BooksData, txn: Txn, side: VatEntry['side'], basis: VatEntry['basis'], parts: { code: string; net: Pence; vat: Pence }[], sign: 1 | -1): void {
   const byCode = new Map<string, { net: Pence; vat: Pence }>()
   for (const p of parts) {
     const cur = byCode.get(p.code) ?? { net: 0, vat: 0 }
@@ -236,6 +237,7 @@ export interface JournalLineInput {
   debit: Pence
   credit: Pence
   description?: string
+  departmentCode?: string
 }
 
 export async function postJournal(ctx: BooksCtx, input: { date: string; reference: string; description: string; lines: JournalLineInput[] }): Promise<Txn> {
@@ -243,19 +245,24 @@ export async function postJournal(ctx: BooksCtx, input: { date: string; referenc
   if (!input.description.trim()) throw new BooksError('Enter a description for the journal')
   if (input.lines.filter((l) => l.debit || l.credit).length < 2) throw new BooksError('A journal needs at least two lines')
   await assertOpen(ctx, input.date)
-  const d0 = readBooks(ctx.company.id)
-  const controls = [SYSTEM.debtors, SYSTEM.creditors].map((s) => d0.accounts.find((a) => a.system === s)?.code)
-  if (input.lines.some((l) => controls.includes(l.accountCode))) {
-    throw new BooksError('Debtors and creditors control accounts can only be changed through Customers and Suppliers, so the ledgers stay in balance')
-  }
-  const txn = changeBooks(ctx.company.id, (d) => post(d, ctx, { type: 'JOURNAL', ...input, lines: input.lines.map((l) => ({ ...l })) }))
+  const txn = changeBooks(ctx.company.id, (d) => journalInside(d, ctx, input))
   await audit(ctx, 'POST', 'Journal', `Posted journal ${txn.number}: ${txn.description}`, txn.id)
   return txn
 }
 
+export function journalInside(d: BooksData, ctx: BooksCtx, input: { date: string; reference: string; description: string; lines: JournalLineInput[] }, type: TxnType = 'JOURNAL'): Txn {
+  if (!input.description.trim()) throw new BooksError('Enter a description for the journal')
+  if (input.lines.filter((l) => l.debit || l.credit).length < 2) throw new BooksError('A journal needs at least two lines')
+  const controls = [SYSTEM.debtors, SYSTEM.creditors].map((s) => d.accounts.find((a) => a.system === s)?.code)
+  if (type === 'JOURNAL' && input.lines.some((l) => controls.includes(l.accountCode))) {
+    throw new BooksError('Debtors and creditors control accounts can only be changed through Customers and Suppliers, so the ledgers stay in balance')
+  }
+  return post(d, ctx, { type, date: input.date, reference: input.reference, description: input.description, lines: input.lines.map((l) => ({ ...l })) })
+}
+
 const REVERSIBLE: TxnType[] = ['JOURNAL', 'BANK_PAYMENT', 'BANK_RECEIPT', 'BANK_TRANSFER', 'ACCRUAL', 'PREPAYMENT']
 
-function reverseInside(d: BooksData, ctx: BooksCtx, txn: Txn, date: string, type: TxnType = 'REVERSAL'): Txn {
+export function reverseInside(d: BooksData, ctx: BooksCtx, txn: Txn, date: string, type: TxnType = 'REVERSAL'): Txn {
   if (txn.reversedById) throw new BooksError(`Transaction ${txn.number} has already been reversed`)
   if (txn.lines.some((l) => l.reconciliationId)) throw new BooksError('This transaction has been bank reconciled and cannot be reversed')
   const rev = post(d, ctx, {
@@ -386,6 +393,10 @@ export interface ItemLineInput {
   vatCode: string
   /** Override the calculated VAT (e.g. to match a supplier's bill to the penny). */
   vatOverride?: Pence
+  productId?: string
+  departmentCode?: string
+  /** The stock movement has already been recorded (goods received against a purchase order). */
+  skipStock?: boolean
 }
 
 export interface ItemInput {
@@ -400,9 +411,11 @@ export interface ItemInput {
   bankCode?: string
   /** For receipts, payments and credit notes: settle these items straight away. */
   allocate?: { itemId: string; amount: Pence }[]
+  /** Opening balance item (unpaid invoice or bill brought forward): posts against suspense, no VAT or stock. */
+  opening?: boolean
 }
 
-function buildLines(d: BooksData, ctx: BooksCtx, date: string, lines: ItemLineInput[]): ItemLine[] {
+export function buildLines(d: BooksData, ctx: BooksCtx, date: string, lines: ItemLineInput[]): ItemLine[] {
   const out: ItemLine[] = []
   for (const l of lines) {
     if (!l.description.trim() && !l.unitPrice) continue
@@ -413,13 +426,21 @@ function buildLines(d: BooksData, ctx: BooksCtx, date: string, lines: ItemLineIn
     const net = lineNet(l.quantity, l.unitPrice)
     const vat = ctx.company.vatRegistered ? (l.vatOverride ?? applyBasisPoints(net, vatRate(d, l.vatCode, date))) : 0
     if (vat < 0) throw new BooksError('VAT cannot be negative')
-    out.push({ description: l.description.trim(), quantity: l.quantity, unitPrice: l.unitPrice, accountCode: l.accountCode, vatCode: ctx.company.vatRegistered ? l.vatCode : 'O', net, vat })
+    if (l.productId) {
+      const product = d.products.find((p) => p.id === l.productId)
+      if (!product) throw new BooksError('A line refers to a product that does not exist')
+      if (!product.active) throw new BooksError(`Product ${product.code} is inactive`)
+    }
+    const line: ItemLine = { description: l.description.trim(), quantity: l.quantity, unitPrice: l.unitPrice, accountCode: l.accountCode, vatCode: ctx.company.vatRegistered ? l.vatCode : 'O', net, vat }
+    if (l.productId) line.productId = l.productId
+    if (l.departmentCode) line.departmentCode = l.departmentCode
+    out.push(line)
   }
   if (!out.length) throw new BooksError('Add at least one line')
   return out
 }
 
-function allocateInside(d: BooksData, chargeId: string, settlementId: string, amount: Pence): Allocation {
+export function allocateInside(d: BooksData, chargeId: string, settlementId: string, amount: Pence): Allocation {
   const charge = d.items.find((i) => i.id === chargeId)
   const settlement = d.items.find((i) => i.id === settlementId)
   if (!charge || !settlement) throw new BooksError('Item not found')
@@ -471,7 +492,15 @@ export async function createItem(ctx: BooksCtx, input: ItemInput): Promise<Item>
   can(ctx, 'write')
   const info = ITEM_INFO[input.kind]
   await assertOpen(ctx, input.date)
-  const item = changeBooks(ctx.company.id, (d) => {
+  const item = changeBooks(ctx.company.id, (d) => createItemInside(d, ctx, input))
+  await audit(ctx, 'POST', info.label, `Posted ${info.label.toLowerCase()} ${item.number} for ${(item.gross / 100).toFixed(2)}`, item.id)
+  return item
+}
+
+/** Create a customer/supplier item inside a books change (no permission, period or audit checks). */
+export function createItemInside(d: BooksData, ctx: BooksCtx, input: ItemInput): Item {
+  const info = ITEM_INFO[input.kind]
+  {
     const contact = d.contacts.find((c) => c.id === input.contactId)
     if (!contact || contact.kind !== info.contact) throw new BooksError(`Choose a ${info.contact.toLowerCase()}`)
     if (!contact.active) throw new BooksError(`${contact.name} is inactive`)
@@ -509,8 +538,16 @@ export async function createItem(ctx: BooksCtx, input: ItemInput): Promise<Item>
       const isCredit = input.kind === 'SC' || input.kind === 'PC'
       const incomeSideCredit = sales !== isCredit
       const byAccount = new Map<string, Pence>()
-      for (const l of lines) byAccount.set(l.accountCode, (byAccount.get(l.accountCode) ?? 0) + l.net)
-      for (const [code, amt] of byAccount) txnLines.push({ accountCode: code, debit: incomeSideCredit ? 0 : amt, credit: incomeSideCredit ? amt : 0 })
+      for (const l of lines) {
+        const k = `${l.accountCode}|${l.departmentCode ?? ''}`
+        byAccount.set(k, (byAccount.get(k) ?? 0) + l.net)
+      }
+      for (const [k, amt] of byAccount) {
+        const [code, dept] = k.split('|')
+        const tl: TxnLine = { accountCode: code, debit: incomeSideCredit ? 0 : amt, credit: incomeSideCredit ? amt : 0 }
+        if (dept) tl.departmentCode = dept
+        txnLines.push(tl)
+      }
       const vatCode = sysCode(d, sales ? SYSTEM.vatOutput : SYSTEM.vatInput)
       if (vat) txnLines.push({ accountCode: vatCode, debit: incomeSideCredit ? 0 : vat, credit: incomeSideCredit ? vat : 0 })
       txnLines.push({ accountCode: control, debit: incomeSideCredit ? gross : 0, credit: incomeSideCredit ? 0 : gross, contactId: contact.id })
@@ -547,15 +584,26 @@ export async function createItem(ctx: BooksCtx, input: ItemInput): Promise<Item>
       txnId: txn.id
     }
     d.items.push(created)
+    // Stock items on invoices, bills and credit notes move stock in or out.
+    if (!info.money && !input.opening) {
+      const skip = new Set((input.lines ?? []).map((l, i) => (l.skipStock ? i : -1)))
+      lines.forEach((l, i) => {
+        if (!l.productId || skip.has(i)) return
+        const product = d.products.find((p) => p.id === l.productId)!
+        const base = { productId: l.productId, date: input.date, reference: number, reason: `${info.label} ${number} – ${contact.name}`, sourceId: id }
+        if (input.kind === 'SI') moveStockInside(d, ctx, { ...base, type: 'SALE', quantity: -l.quantity })
+        else if (input.kind === 'SC') moveStockInside(d, ctx, { ...base, type: 'SALE_RETURN', quantity: l.quantity, inCost: lineNet(l.quantity, averageCost(d, product)) })
+        else if (input.kind === 'PI') moveStockInside(d, ctx, { ...base, type: 'PURCHASE', quantity: l.quantity, inCost: l.net })
+        else if (input.kind === 'PC') moveStockInside(d, ctx, { ...base, type: 'PURCHASE_RETURN', quantity: -l.quantity })
+      })
+    }
     for (const a of input.allocate ?? []) {
       if (!a.amount) continue
       if (info.charge) allocateInside(d, id, a.itemId, a.amount)
       else allocateInside(d, a.itemId, id, a.amount)
     }
     return created
-  })
-  await audit(ctx, 'POST', info.label, `Posted ${info.label.toLowerCase()} ${item.number} for ${(item.gross / 100).toFixed(2)}`, item.id)
-  return item
+  }
 }
 
 export async function allocate(ctx: BooksCtx, chargeId: string, settlementId: string, amount: Pence): Promise<void> {
@@ -581,6 +629,7 @@ export async function voidItem(ctx: BooksCtx, itemId: string, date: string): Pro
     const txn = d.txns.find((t) => t.id === item.txnId)!
     reverseInside(d, ctx, txn, date)
     d.items.find((i) => i.id === itemId)!.voided = true
+    reverseStockForSource(d, ctx, itemId, date)
   })
   await audit(ctx, 'VOID', ITEM_INFO[item.kind].label, `Voided ${item.number}`, itemId)
 }
@@ -595,14 +644,28 @@ export interface BankLineInput {
   vatOverride?: Pence
 }
 
-export async function bankEntry(
-  ctx: BooksCtx,
-  input: { kind: 'PAYMENT' | 'RECEIPT'; bankCode: string; date: string; reference: string; description: string; lines: BankLineInput[]; statementLineId?: string }
-): Promise<Txn> {
+export async function bankEntry(ctx: BooksCtx, input: BankEntryInput): Promise<Txn> {
   can(ctx, 'write')
   if (!input.description.trim()) throw new BooksError('Enter who the money was paid to or received from')
   await assertOpen(ctx, input.date)
-  const txn = changeBooks(ctx.company.id, (d) => {
+  const txn = changeBooks(ctx.company.id, (d) => bankEntryInside(d, ctx, input))
+  await audit(ctx, 'POST', input.kind === 'RECEIPT' ? 'Bank receipt' : 'Bank payment', `Posted bank ${input.kind.toLowerCase()} ${txn.number}: ${txn.description}`, txn.id)
+  return txn
+}
+
+export interface BankEntryInput {
+  kind: 'PAYMENT' | 'RECEIPT'
+  bankCode: string
+  date: string
+  reference: string
+  description: string
+  lines: BankLineInput[]
+  statementLineId?: string
+}
+
+export function bankEntryInside(d: BooksData, ctx: BooksCtx, input: BankEntryInput): Txn {
+  if (!input.description.trim()) throw new BooksError('Enter who the money was paid to or received from')
+  {
     if (!bankAccounts(d).some((b) => b.code === input.bankCode)) throw new BooksError('Choose a bank account')
     const controls = [SYSTEM.debtors, SYSTEM.creditors].map((s) => sysCode(d, s))
     const parts: { code: string; net: Pence; vat: Pence }[] = []
@@ -627,9 +690,7 @@ export async function bankEntry(
     addVatEntries(d, t, moneyIn ? 'OUTPUT' : 'INPUT', 'BOTH', parts, 1)
     if (input.statementLineId) matchInside(d, input.statementLineId, t.id)
     return t
-  })
-  await audit(ctx, 'POST', input.kind === 'RECEIPT' ? 'Bank receipt' : 'Bank payment', `Posted bank ${input.kind.toLowerCase()} ${txn.number}: ${txn.description}`, txn.id)
-  return txn
+  }
 }
 
 export async function bankTransfer(ctx: BooksCtx, input: { from: string; to: string; date: string; amount: Pence; reference: string; description: string }): Promise<void> {

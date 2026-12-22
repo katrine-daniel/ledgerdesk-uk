@@ -21,7 +21,9 @@ export const SYSTEM = {
   accruals: 'ACCRUALS',
   prepayments: 'PREPAYMENTS',
   otherIncome: 'OTHER_INCOME',
-  disposal: 'DISPOSAL'
+  disposal: 'DISPOSAL',
+  stock: 'STOCK',
+  stockMovement: 'STOCK_MOVEMENT'
 } as const
 
 export function defaultAccounts(): Account[] {
@@ -32,7 +34,7 @@ export function defaultAccounts(): Account[] {
     a('0210', 'Motor vehicles – accumulated depreciation', 'ASSET', 'FIXED_ASSET'),
     a('0300', 'Plant and machinery – cost', 'ASSET', 'FIXED_ASSET'),
     a('0310', 'Plant and machinery – accumulated depreciation', 'ASSET', 'FIXED_ASSET'),
-    a('1000', 'Stock', 'ASSET', 'CURRENT_ASSET'),
+    a('1000', 'Stock', 'ASSET', 'CURRENT_ASSET', SYSTEM.stock),
     a('1050', 'Trade debtors (sales ledger control)', 'ASSET', 'CURRENT_ASSET', SYSTEM.debtors),
     a('1060', 'Prepayments', 'ASSET', 'CURRENT_ASSET', SYSTEM.prepayments),
     a('1070', 'Other debtors', 'ASSET', 'CURRENT_ASSET'),
@@ -58,6 +60,7 @@ export function defaultAccounts(): Account[] {
     a('4200', 'Bank interest received', 'INCOME', 'OTHER_INCOME'),
     a('5000', 'Purchases – goods for resale', 'EXPENSE', 'COST_OF_SALES'),
     a('5100', 'Carriage and delivery', 'EXPENSE', 'COST_OF_SALES'),
+    a('5200', 'Opening and closing stock movement', 'EXPENSE', 'COST_OF_SALES', SYSTEM.stockMovement),
     a('6000', 'Gross wages and salaries', 'EXPENSE', 'OVERHEAD', SYSTEM.grossWages),
     a('6010', "Employer's National Insurance", 'EXPENSE', 'OVERHEAD', SYSTEM.employerNi),
     a('6020', "Employer's pension contributions", 'EXPENSE', 'OVERHEAD', SYSTEM.employerPension),
@@ -109,6 +112,25 @@ export function emptyBooks(): BooksData {
     budgets: {},
     employees: [],
     payRuns: [],
+    products: [],
+    stockMoves: [],
     counters: {}
   }
+}
+
+/**
+ * Bring books saved by an earlier version up to date: add any new lists and any new default
+ * accounts (by code, never changing accounts the user already has), and mark system accounts.
+ */
+export function normaliseBooks(saved: Partial<BooksData>): BooksData {
+  const d = { ...emptyBooks(), ...saved } as BooksData
+  const byCode = new Map(d.accounts.map((acc) => [acc.code, acc]))
+  for (const def of defaultAccounts()) {
+    const existing = byCode.get(def.code)
+    if (!existing) d.accounts.push(def)
+    else if (def.system && !existing.system && !d.accounts.some((x) => x.system === def.system)) existing.system = def.system
+  }
+  d.accounts.sort((x, y) => x.code.localeCompare(y.code))
+  for (const def of defaultVatCodes()) if (!d.vatCodes.some((v) => v.code === def.code)) d.vatCodes.push(def)
+  return d
 }

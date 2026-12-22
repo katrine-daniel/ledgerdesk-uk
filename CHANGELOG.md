@@ -5,6 +5,12 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
 ## [Unreleased]
 
 ### Added
+- Products module: products and services with prices, VAT code and nominal accounts; stock items
+  with quantities, re-order levels, stock adjustments (with a reason), stock movements, stock
+  valuation at weighted average cost, low stock report and a "Post stock valuation" journal
+  (1000 Stock / 5200 Opening and closing stock movement). Invoices, bills and credit notes can pick a
+  product, which fills in price, VAT code and account and moves stock in or out; voiding puts it back.
+- Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,
   period-locking order and audit trail, and saves data in the visitor's browser (localStorage).
