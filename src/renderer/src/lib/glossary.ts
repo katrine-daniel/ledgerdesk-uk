@@ -253,5 +253,9 @@ export const GLOSSARY: Record<string, HelpTopic> = {
   csvImport: {
     term: 'CSV import',
     what: 'A CSV (comma-separated values) file is a plain spreadsheet that almost any program can save. Importing one adds many customers, suppliers or products at once instead of typing each record.'
+  },
+  invoiceLayout: {
+    term: 'Invoice layout',
+    what: 'The design used for printed invoices and credit notes: logo, colour, bank details for payment and footer. A VAT invoice must show the supplier\'s name, address and VAT number, an invoice number, the date, the customer, a description of each item, VAT rates and the VAT total.'
   }
 }

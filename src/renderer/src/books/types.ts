@@ -435,6 +435,21 @@ export interface Department {
   active: boolean
 }
 
+/** How printed invoices, credit notes and statements look. */
+export interface InvoiceLayout {
+  /** A small image as a data: URL (PNG, JPEG or SVG). */
+  logoDataUrl: string
+  accentColour: string
+  showDueDate: boolean
+  showRemittance: boolean
+  bankName: string
+  accountName: string
+  sortCode: string
+  accountNumber: string
+  paymentNote: string
+  footerText: string
+}
+
 export interface BooksData {
   version: 1
   accounts: Account[]
@@ -459,5 +474,6 @@ export interface BooksData {
   recurring: RecurringEntry[]
   reminders: CreditReminder[]
   vatSettings: VatSettings
+  invoiceLayout: InvoiceLayout
   counters: Record<string, number>
 }

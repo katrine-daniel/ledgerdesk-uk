@@ -54,6 +54,9 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   (Administrator or Accountant; every transaction must balance and locked periods must not change),
   and import customers, suppliers and products from CSV with templates, a preview and
   all-or-nothing validation.
+- Invoice Layout (Company): logo, accent colour, due date and tear-off remittance options, bank
+  details for payment, payment note and footer, with a live preview. Printed invoices, credit notes
+  and bills now use the layout and show the VAT invoice details HMRC requires.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,

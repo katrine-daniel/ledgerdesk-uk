@@ -8,6 +8,7 @@ import { addDays, allocate, contactBalance, createItem, ITEM_INFO, itemOutstandi
 import type { BooksData, Contact, Item, ItemKind } from '../../books/types'
 import { DepartmentSelect, AccountSelect, BankSelect, ContactSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, moneyOrBlank, today, ukDate, useBooks } from '../../books/ui'
 import { PrintArea } from './print'
+import { InvoiceDocument } from './InvoiceDocument'
 import { stockPosition } from '../../books/stock'
 import { qty as fmtQty } from './ProductsPage'
 
@@ -405,7 +406,6 @@ function ItemView({ data, item, onClose }: { data: BooksData; item: Item; onClos
   const contact = data.contacts.find((c) => c.id === item.contactId)
   const info = ITEM_INFO[item.kind]
   const allocations = data.allocations.filter((a) => a.chargeId === item.id || a.settlementId === item.id)
-  const vatOn = !!company?.vatRegistered
   return (
     <Modal
       title={`${info.label} ${item.number}`}
@@ -426,38 +426,7 @@ function ItemView({ data, item, onClose }: { data: BooksData; item: Item; onClos
     >
       {item.voided && <div className="mb-2 border border-slate-300 bg-slate-100 px-3 py-1 text-[12.5px]">This document is void. Its postings have been reversed.</div>}
       <PrintArea>
-        <div className="flex justify-between text-[12.5px]">
-          <div>
-            <div className="text-[16px] font-semibold text-navy-900">{company?.name}</div>
-            <div>{company?.addressLine1}{company?.addressLine2 ? `, ${company.addressLine2}` : ''}</div>
-            <div>{company?.town} {company?.postcode}</div>
-            {company?.vatNumber && <div>VAT reg. {company.vatNumber}</div>}
-            {company?.companyNumber && <div>Company no. {company.companyNumber}</div>}
-          </div>
-          <div className="text-right">
-            <div className="text-[18px] font-semibold uppercase">{info.label}</div>
-            <div>Number: <b>{item.number}</b></div>
-            <div>Date: {ukDate(item.date)}</div>
-            {info.charge && !info.money && <div>Due: {ukDate(item.dueDate)}</div>}
-            {item.reference && <div>Reference: {item.reference}</div>}
-          </div>
-        </div>
-        <div className="my-3 text-[12.5px]">
-          <div className="font-semibold">{info.contact === 'CUSTOMER' ? 'To' : 'From'}: {contact?.name}</div>
-          <div>{[contact?.addressLine1, contact?.addressLine2, contact?.town, contact?.postcode].filter(Boolean).join(', ')}</div>
-        </div>
-        {info.money ? (
-          <div className="text-[13px]">Amount: <b>{money(item.gross)}</b> via bank account {item.bankCode}</div>
-        ) : (
-          <ReportTable
-            head={vatOn ? ['Description', 'Qty', 'Unit price', 'Net', 'VAT code', 'VAT'] : ['Description', 'Qty', 'Unit price', 'Amount']}
-            align={vatOn ? ['l', 'r', 'r', 'r', 'l', 'r'] : ['l', 'r', 'r', 'r']}
-            rows={item.lines.map((l) => (vatOn ? [l.description, (l.quantity / 100).toString(), money(l.unitPrice), money(l.net), l.vatCode, money(l.vat)] : [l.description, (l.quantity / 100).toString(), money(l.unitPrice), money(l.net)]))}
-            foot={vatOn ? ['Total', '', '', money(item.net), '', money(item.vat)] : ['Total', '', '', money(item.net)]}
-          />
-        )}
-        {!info.money && vatOn && <div className="mt-2 text-right text-[15px] font-semibold">Total due {money(item.gross)}</div>}
-        {item.description && <div className="mt-2 text-[12.5px]">Notes: {item.description}</div>}
+        {company && <InvoiceDocument company={company} item={item} contact={contact} layout={data.invoiceLayout} outstanding={info.charge && !info.money && !item.voided ? itemOutstanding(data, item) : undefined} />}
       </PrintArea>
       {allocations.length > 0 && (
         <div className="mt-3">

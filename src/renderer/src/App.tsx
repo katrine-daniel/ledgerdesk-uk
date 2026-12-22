@@ -25,6 +25,7 @@ import { ProductsPage } from './pages/books/ProductsPage'
 import { OrdersPage } from './pages/books/OrdersPage'
 import { RecurringPage } from './pages/books/RecurringPage'
 import { DataToolsPage } from './pages/books/DataToolsPage'
+import { InvoiceLayoutPage } from './pages/books/InvoiceLayoutPage'
 import { OpeningBalancesPage } from './pages/books/OpeningBalancesPage'
 import { CreditControlPage } from './pages/books/CreditControlPage'
 import { CompanyForm } from './pages/CompanyForm'
@@ -97,6 +98,7 @@ function Workspace() {
       case 'purchase-orders': return <OrdersPage mode="PURCHASE" />
       case 'recurring': return <RecurringPage />
       case 'backup-import': return <DataToolsPage />
+      case 'invoice-layout': return <InvoiceLayoutPage />
       case 'opening-balances': return <OpeningBalancesPage />
       case 'credit-control': return <CreditControlPage />
       default: return moduleById(page).available ? null : <RoadmapPage page={page} />

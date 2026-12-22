@@ -1,5 +1,5 @@
 /** Starting chart of accounts and VAT codes for a new set of books (a general UK small-company layout). */
-import type { Account, AccountGroup, AccountType, BooksData, VatCode } from './types'
+import type { Account, AccountGroup, AccountType, BooksData, InvoiceLayout, VatCode } from './types'
 
 const a = (code: string, name: string, type: AccountType, group: AccountGroup, system?: string): Account => ({ code, name, type, group, system, active: true })
 
@@ -120,6 +120,7 @@ export function emptyBooks(): BooksData {
     recurring: [],
     reminders: [],
     vatSettings: { limitedCostTrader: 'AUTO' },
+    invoiceLayout: defaultInvoiceLayout(),
     counters: {}
   }
 }
@@ -130,6 +131,7 @@ export function emptyBooks(): BooksData {
  */
 export function normaliseBooks(saved: Partial<BooksData>): BooksData {
   const d = { ...emptyBooks(), ...saved } as BooksData
+  d.invoiceLayout = { ...defaultInvoiceLayout(), ...(saved.invoiceLayout ?? {}) }
   const byCode = new Map(d.accounts.map((acc) => [acc.code, acc]))
   for (const def of defaultAccounts()) {
     const existing = byCode.get(def.code)
@@ -139,4 +141,8 @@ export function normaliseBooks(saved: Partial<BooksData>): BooksData {
   d.accounts.sort((x, y) => x.code.localeCompare(y.code))
   for (const def of defaultVatCodes()) if (!d.vatCodes.some((v) => v.code === def.code)) d.vatCodes.push(def)
   return d
+}
+
+export function defaultInvoiceLayout(): InvoiceLayout {
+  return { logoDataUrl: '', accentColour: '#1e3a5f', showDueDate: true, showRemittance: true, bankName: '', accountName: '', sortCode: '', accountNumber: '', paymentNote: 'Please quote the invoice number as your payment reference.', footerText: '' }
 }

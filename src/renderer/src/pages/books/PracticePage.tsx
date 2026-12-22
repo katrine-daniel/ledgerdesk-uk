@@ -49,6 +49,7 @@ const TASKS: Task[] = [
   { title: 'Pay a Scottish employee with a student loan', how: 'Payroll → Add employee with tax code S1257L and Plan 2, then Run payroll.', page: 'payroll', pageTitle: 'Payroll (Training)', done: (d) => d.payRuns.some((r) => r.payslips.some((p) => p.taxCode.startsWith('S') && (p.studentLoan ?? 0) > 0)) },
   { title: 'Print a training P60', how: 'Payroll → P45 and P60 → choose P60, an employee and the tax year, then Print.', page: 'payroll', pageTitle: 'Payroll (Training)', done: (d) => d.payRuns.length > 0 },
   { title: 'Import customers from a CSV file', how: 'Backup & Import → Import CSV → download the customer template, add two customers in a spreadsheet, save as CSV and import it.', page: 'backup-import', pageTitle: 'Backup & Import', done: (d) => d.contacts.some((c, i) => c.kind === 'CUSTOMER' && d.contacts.findIndex((x) => x.kind === 'CUSTOMER' && x.createdAt === c.createdAt) !== i) },
+  { title: 'Design your invoice layout', how: 'Company → Invoice Layout → choose a colour, add a footer and save. Then open an invoice and click Print.', page: 'invoice-layout', pageTitle: 'Invoice Layout', done: (d) => d.invoiceLayout.footerText !== '' || d.invoiceLayout.accentColour !== '#1e3a5f' || d.invoiceLayout.logoDataUrl !== '' },
   { title: 'Check the trial balance balances', how: 'Reports → Trial Balance. Debits must equal credits (and there must be entries).', page: 'reports', pageTitle: 'Reports', done: (d) => { const tb = trialBalance(d, '9999-12-31'); return tb.rows.length > 0 && tb.debit === tb.credit } }
 ]
 
