@@ -24,6 +24,7 @@ import { PracticePage } from './pages/books/PracticePage'
 import { ProductsPage } from './pages/books/ProductsPage'
 import { OrdersPage } from './pages/books/OrdersPage'
 import { RecurringPage } from './pages/books/RecurringPage'
+import { OpeningBalancesPage } from './pages/books/OpeningBalancesPage'
 import { CompanyForm } from './pages/CompanyForm'
 import { api } from './lib/api'
 
@@ -93,6 +94,7 @@ function Workspace() {
       case 'sales-orders': return <OrdersPage mode="SALES" />
       case 'purchase-orders': return <OrdersPage mode="PURCHASE" />
       case 'recurring': return <RecurringPage />
+      case 'opening-balances': return <OpeningBalancesPage />
       default: return moduleById(page).available ? null : <RoadmapPage page={page} />
     }
   }

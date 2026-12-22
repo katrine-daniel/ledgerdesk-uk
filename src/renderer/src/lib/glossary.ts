@@ -166,5 +166,16 @@ export const GLOSSARY: Record<string, HelpTopic> = {
     term: 'Recurring entry',
     what: 'A template for a transaction that repeats on a schedule, such as monthly rent or a yearly insurance premium. It is posted from Process recurring entries when it falls due.',
     why: 'It saves re-typing the same entry every month and makes sure none is forgotten.'
+  },
+  openingBalance: {
+    term: 'Opening balance',
+    what: 'A balance brought forward from the previous accounting system on the day the new books start: assets, liabilities, capital, unpaid customer invoices, unpaid supplier bills and bank balances.',
+    why: 'Without them the balance sheet, aged debtors and creditors and bank reconciliation would all be wrong from day one.',
+    after: 'Each is posted against the suspense account; when all are in, suspense is zero and the trial balance balances.'
+  },
+  suspenseAccount: {
+    term: 'Suspense account',
+    what: 'A temporary holding account (9999) for amounts whose proper place is not yet known, and the other side of every opening balance.',
+    when: 'It should be cleared to zero once the opening balances are complete or the unknown item is identified.'
   }
 }

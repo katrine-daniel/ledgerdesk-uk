@@ -270,7 +270,7 @@ export function reverseInside(d: BooksData, ctx: BooksCtx, txn: Txn, date: strin
     date,
     reference: txn.reference,
     description: `Reversal of ${txn.number}: ${txn.description}`,
-    lines: txn.lines.map((l) => ({ accountCode: l.accountCode, debit: l.credit, credit: l.debit, description: l.description, contactId: l.contactId })),
+    lines: txn.lines.map((l) => ({ accountCode: l.accountCode, debit: l.credit, credit: l.debit, description: l.description, contactId: l.contactId, ...(l.departmentCode ? { departmentCode: l.departmentCode } : {}) })),
     reversesId: txn.id,
     sourceId: txn.sourceId
   })
@@ -287,7 +287,7 @@ export async function reverseTxn(ctx: BooksCtx, txnId: string, date: string): Pr
   can(ctx, 'write')
   const txn = readBooks(ctx.company.id).txns.find((t) => t.id === txnId)
   if (!txn) throw new BooksError('Transaction not found')
-  if (!REVERSIBLE.includes(txn.type)) {
+  if (!REVERSIBLE.includes(txn.type) && !(txn.type === 'OPENING_BALANCE' && !txn.sourceId)) {
     throw new BooksError('This transaction comes from another module. Use that module to correct it (for example void the invoice in Sales & Invoicing).')
   }
   await assertOpen(ctx, date)
@@ -413,6 +413,8 @@ export interface ItemInput {
   allocate?: { itemId: string; amount: Pence }[]
   /** Opening balance item (unpaid invoice or bill brought forward): posts against suspense, no VAT or stock. */
   opening?: boolean
+  /** Opening items only: the ledger posting date (the books start date); `date` stays the original invoice date for ageing. */
+  postingDate?: string
 }
 
 export function buildLines(d: BooksData, ctx: BooksCtx, date: string, lines: ItemLineInput[]): ItemLine[] {
@@ -529,6 +531,11 @@ export function createItemInside(d: BooksData, ctx: BooksCtx, input: ItemInput):
       )
     } else {
       lines = buildLines(d, ctx, input.date, input.lines ?? [])
+      if (input.opening) {
+        if (input.kind !== 'SI' && input.kind !== 'PI') throw new BooksError('Opening balances are entered as unpaid invoices or bills')
+        const suspense = sysCode(d, SYSTEM.suspense)
+        if (lines.some((l) => l.accountCode !== suspense || l.vat !== 0)) throw new BooksError('Opening balance items post to the suspense account with no VAT')
+      }
       net = sumPence(lines.map((l) => l.net))
       vat = sumPence(lines.map((l) => l.vat))
       gross = net + vat
@@ -554,14 +561,14 @@ export function createItemInside(d: BooksData, ctx: BooksCtx, input: ItemInput):
     }
 
     const txn = post(d, ctx, {
-      type: info.txn,
-      date: input.date,
+      type: input.opening ? 'OPENING_BALANCE' : info.txn,
+      date: input.opening ? input.postingDate ?? input.date : input.date,
       reference: input.reference || number,
       description: input.description || `${info.label} ${number} – ${contact.name}`,
       lines: txnLines,
       sourceId: id
     })
-    if (!info.money && vat + net !== 0) {
+    if (!info.money && !input.opening && vat + net !== 0) {
       const side = info.contact === 'CUSTOMER' ? 'OUTPUT' : 'INPUT'
       const sign = input.kind === 'SC' || input.kind === 'PC' ? -1 : 1
       addVatEntries(d, txn, side, 'INVOICE', lines.map((l) => ({ code: l.vatCode, net: l.net, vat: l.vat })), sign)
@@ -581,7 +588,8 @@ export function createItemInside(d: BooksData, ctx: BooksCtx, input: ItemInput):
       vat,
       gross,
       bankCode: input.bankCode,
-      txnId: txn.id
+      txnId: txn.id,
+      ...(input.opening ? { opening: true } : {})
     }
     d.items.push(created)
     // Stock items on invoices, bills and credit notes move stock in or out.

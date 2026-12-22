@@ -20,6 +20,10 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   journals, repeating weekly, monthly, quarterly or yearly with a start date, optional end date and
   next due date (month-end safe). "Process recurring entries" lists every due posting, including
   missed periods, and posts the ticked ones on confirm (all or nothing, respecting locked periods).
+- Opening Balances wizard (Company menu): nominal balances, customers by unpaid invoice, suppliers
+  by unpaid bill and bank balances, all posted on the books start date against 9999 Suspense.
+  Opening invoices keep their original dates for ageing, carry no VAT and can be paid and allocated
+  like any other. A check step shows the suspense balance and that the trial balance balances.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,

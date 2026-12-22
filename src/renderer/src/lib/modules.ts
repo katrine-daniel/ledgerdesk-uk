@@ -50,6 +50,7 @@ export type PageId =
   | 'sales-orders'
   | 'purchase-orders'
   | 'recurring'
+  | 'opening-balances'
 
 export interface ModuleDef {
   id: PageId
@@ -68,6 +69,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'company-details', label: 'Company Details', icon: Building2, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+2', purpose: 'The legal, address, VAT and financial year settings of the open company.' },
   { id: 'periods', label: 'Financial Years & Periods', icon: CalendarRange, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+3', purpose: 'Financial years, monthly accounting periods and period locking.' },
   { id: 'companies', label: 'Manage Companies', icon: Briefcase, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+4', purpose: 'Create, open, archive and restore companies.' },
+  { id: 'opening-balances', label: 'Opening Balances', icon: Scale, group: 'Company', release: 'v0.3.0', available: true, purpose: 'Wizard for nominal, customer, supplier and bank opening balances, with a trial balance check.' },
   { id: 'audit', label: 'Audit Trail', icon: ScrollText, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+5', purpose: 'Every change made to the company, by whom and when.' },
   { id: 'customers', label: 'Customers', icon: Users, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Customer records, credit limits, statements and aged debtors (the sales ledger).' },
   { id: 'sales', label: 'Sales & Invoicing', icon: Receipt, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Sales invoices, credit notes, receipts, refunds and allocation.' },

@@ -168,6 +168,8 @@ export interface Item {
   bankCode?: string
   txnId: string
   voided?: boolean
+  /** Unpaid invoice or bill brought forward by the opening balances wizard. */
+  opening?: boolean
 }
 
 export interface Allocation {
