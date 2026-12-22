@@ -40,6 +40,7 @@ const TASKS: Task[] = [
   { title: 'Convert a quotation into a sales order', how: 'Quotes & Sales Orders → New quotation, save, open it and Convert to sales order.', page: 'sales-orders', pageTitle: 'Quotes & Sales Orders', done: (d) => d.orders.some((o) => o.kind === 'SO' && o.fromId) },
   { title: 'Part-invoice a sales order', how: 'Open a sales order → Invoice… and reduce a quantity, so the order becomes part-invoiced.', page: 'sales-orders', pageTitle: 'Quotes & Sales Orders', done: (d) => d.orders.some((o) => o.kind === 'SO' && (o.status === 'PART_INVOICED' || (o.status === 'COMPLETED' && o.invoiceIds.length > 1))) },
   { title: 'Receive goods on a purchase order and bill it', how: 'Purchase Orders → New purchase order, Receive goods…, then Create bill….', page: 'purchase-orders', pageTitle: 'Purchase Orders', done: (d) => d.orders.some((o) => o.kind === 'PO' && o.receipts.length > 0 && o.invoiceIds.length > 0) },
+  { title: 'Set up and post a recurring entry', how: 'Recurring Entries → New recurring entry (e.g. monthly rent bank payment), then Process recurring entries.', page: 'recurring', pageTitle: 'Recurring Entries', done: (d) => d.recurring.some((r) => r.postedCount > 0) },
   { title: 'Check the trial balance balances', how: 'Reports → Trial Balance. Debits must equal credits (and there must be entries).', page: 'reports', pageTitle: 'Reports', done: (d) => { const tb = trialBalance(d, '9999-12-31'); return tb.rows.length > 0 && tb.debit === tb.credit } }
 ]
 

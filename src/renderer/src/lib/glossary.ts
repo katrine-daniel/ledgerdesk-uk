@@ -161,5 +161,10 @@ export const GLOSSARY: Record<string, HelpTopic> = {
   goodsReceived: {
     term: 'Goods received note (GRN)',
     what: 'A record of the goods actually delivered against a purchase order. Stock items come into stock at the order price; the ledger is only posted when the supplier bill is entered.'
+  },
+  recurringEntry: {
+    term: 'Recurring entry',
+    what: 'A template for a transaction that repeats on a schedule, such as monthly rent or a yearly insurance premium. It is posted from Process recurring entries when it falls due.',
+    why: 'It saves re-typing the same entry every month and makes sure none is forgotten.'
   }
 }

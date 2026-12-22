@@ -16,6 +16,10 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
 - Purchase Orders: raise and print POs, record goods received notes (stock items come into stock at
   the order price), turn received goods into a supplier bill without adding stock twice, and an
   Outstanding POs report.
+- Recurring Entries: templates for sales invoices, supplier bills, bank payments, bank receipts and
+  journals, repeating weekly, monthly, quarterly or yearly with a start date, optional end date and
+  next due date (month-end safe). "Process recurring entries" lists every due posting, including
+  missed periods, and posts the ticked ones on confirm (all or nothing, respecting locked periods).
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,

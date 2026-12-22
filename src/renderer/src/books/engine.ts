@@ -642,6 +642,7 @@ export interface BankLineInput {
   net: Pence
   vatCode: string
   vatOverride?: Pence
+  departmentCode?: string
 }
 
 export async function bankEntry(ctx: BooksCtx, input: BankEntryInput): Promise<Txn> {
@@ -678,7 +679,7 @@ export function bankEntryInside(d: BooksData, ctx: BooksCtx, input: BankEntryInp
       if (controls.includes(l.accountCode)) throw new BooksError('Use Customers or Suppliers to record money from customers or to suppliers')
       if (bankAccounts(d).some((b) => b.code === l.accountCode)) throw new BooksError('Use a bank transfer to move money between bank accounts')
       const vat = ctx.company.vatRegistered ? (l.vatOverride ?? applyBasisPoints(l.net, vatRate(d, l.vatCode, input.date))) : 0
-      out.push({ accountCode: l.accountCode, debit: moneyIn ? 0 : l.net, credit: moneyIn ? l.net : 0, description: l.description })
+      out.push({ accountCode: l.accountCode, debit: moneyIn ? 0 : l.net, credit: moneyIn ? l.net : 0, description: l.description, ...(l.departmentCode ? { departmentCode: l.departmentCode } : {}) })
       parts.push({ code: ctx.company.vatRegistered ? l.vatCode : 'O', net: l.net, vat })
     }
     if (!out.length) throw new BooksError('Enter at least one amount')

@@ -365,6 +365,31 @@ export interface Order {
   updatedAt: string
 }
 
+export type RecurringKind = 'SI' | 'PI' | 'BANK_PAYMENT' | 'BANK_RECEIPT' | 'JOURNAL'
+export type Frequency = 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY'
+
+/** A template that is posted again and again on a schedule (rent, subscriptions, monthly fees). */
+export interface RecurringEntry {
+  id: string
+  kind: RecurringKind
+  name: string
+  frequency: Frequency
+  startDate: string
+  endDate?: string
+  /** How many times it has been posted; the next due date is worked out from this and the start date. */
+  postedCount: number
+  lastPostedDate?: string
+  active: boolean
+  contactId?: string
+  bankCode?: string
+  reference: string
+  description: string
+  itemLines?: { productId?: string; description: string; quantity: number; unitPrice: Pence; accountCode: string; vatCode: string; departmentCode?: string }[]
+  bankLines?: { accountCode: string; description: string; net: Pence; vatCode: string; departmentCode?: string }[]
+  journalLines?: { accountCode: string; description?: string; debit: Pence; credit: Pence; departmentCode?: string }[]
+  createdAt: string
+}
+
 /** Department or cost centre used to analyse income and costs (e.g. Retail, Online, Head office). */
 export interface Department {
   code: string
@@ -393,5 +418,6 @@ export interface BooksData {
   stockMoves: StockMove[]
   orders: Order[]
   departments: Department[]
+  recurring: RecurringEntry[]
   counters: Record<string, number>
 }

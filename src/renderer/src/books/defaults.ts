@@ -116,6 +116,7 @@ export function emptyBooks(): BooksData {
     stockMoves: [],
     orders: [],
     departments: [],
+    recurring: [],
     counters: {}
   }
 }

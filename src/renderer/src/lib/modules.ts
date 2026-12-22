@@ -21,7 +21,8 @@ import {
   Calculator,
   Package,
   FileText,
-  ClipboardList
+  ClipboardList,
+  Repeat
 } from 'lucide-react'
 
 export type PageId =
@@ -48,6 +49,7 @@ export type PageId =
   | 'products'
   | 'sales-orders'
   | 'purchase-orders'
+  | 'recurring'
 
 export interface ModuleDef {
   id: PageId
@@ -68,7 +70,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'companies', label: 'Manage Companies', icon: Briefcase, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+4', purpose: 'Create, open, archive and restore companies.' },
   { id: 'audit', label: 'Audit Trail', icon: ScrollText, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+5', purpose: 'Every change made to the company, by whom and when.' },
   { id: 'customers', label: 'Customers', icon: Users, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Customer records, credit limits, statements and aged debtors (the sales ledger).' },
-  { id: 'sales', label: 'Sales & Invoicing', icon: Receipt, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Sales invoices, credit notes, receipts, refunds and recurring invoices.' },
+  { id: 'sales', label: 'Sales & Invoicing', icon: Receipt, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Sales invoices, credit notes, receipts, refunds and allocation.' },
   { id: 'sales-orders', label: 'Quotes & Sales Orders', icon: FileText, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Quotations and sales orders: convert a quote to an order, then invoice it in full or in part.' },
   { id: 'suppliers', label: 'Suppliers', icon: Truck, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Supplier records, statements and aged creditors (the purchase ledger).' },
   { id: 'purchases', label: 'Purchases', icon: ShoppingCart, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Purchase orders, supplier bills, credit notes and payments.' },
@@ -76,6 +78,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'products', label: 'Products', icon: Package, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Products and services, stock levels, stock adjustments, valuation (average cost) and low stock.' },
   { id: 'bank', label: 'Bank', icon: Landmark, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Bank and cash accounts, CSV imports, matching and bank reconciliation.' },
   { id: 'nominal', label: 'Nominal Ledger', icon: BookOpen, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Chart of accounts, journals, reversals and every posted transaction.' },
+  { id: 'recurring', label: 'Recurring Entries', icon: Repeat, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Recurring invoices, bills, bank payments, receipts and journals, and processing what is due.' },
   { id: 'vat', label: 'VAT', icon: Calculator, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'VAT codes, effective-dated rates and the nine-box VAT return.' },
   { id: 'reports', label: 'Reports', icon: BarChart3, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Trial Balance, Profit & Loss, Balance Sheet, aged reports and exports.' },
   { id: 'fixed-assets', label: 'Fixed Assets', icon: Wallet, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Asset register, depreciation and disposals.' },
