@@ -316,6 +316,62 @@ export interface StockMove {
   createdAt: string
 }
 
+export type OrderKind = 'QUOTE' | 'SO' | 'PO'
+export type OrderStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'PART_INVOICED' | 'PART_RECEIVED' | 'RECEIVED' | 'COMPLETED' | 'CANCELLED'
+
+export interface OrderLine {
+  productId?: string
+  description: string
+  /** Quantities in hundredths. */
+  quantity: number
+  unitPrice: Pence
+  accountCode: string
+  vatCode: string
+  departmentCode?: string
+  /** Quantity already invoiced (sales orders) or billed (purchase orders). */
+  invoiced: number
+  /** Quantity delivered into stock (purchase orders only). */
+  received: number
+}
+
+export interface GoodsReceived {
+  id: string
+  number: string
+  date: string
+  lines: { lineIndex: number; quantity: number }[]
+  createdBy: string
+}
+
+/** Quotation, sales order or purchase order. These never post to the ledgers; only the invoice or bill made from them does. */
+export interface Order {
+  id: string
+  kind: OrderKind
+  number: string
+  contactId: string
+  date: string
+  /** Quote: valid until. Orders: delivery date. */
+  dueDate: string
+  reference: string
+  notes: string
+  lines: OrderLine[]
+  status: OrderStatus
+  /** Quote this sales order was made from, or the sales order a quote became. */
+  fromId?: string
+  toId?: string
+  invoiceIds: string[]
+  receipts: GoodsReceived[]
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** Department or cost centre used to analyse income and costs (e.g. Retail, Online, Head office). */
+export interface Department {
+  code: string
+  name: string
+  active: boolean
+}
+
 export interface BooksData {
   version: 1
   accounts: Account[]
@@ -335,5 +391,7 @@ export interface BooksData {
   payRuns: PayRun[]
   products: Product[]
   stockMoves: StockMove[]
+  orders: Order[]
+  departments: Department[]
   counters: Record<string, number>
 }

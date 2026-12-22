@@ -37,6 +37,9 @@ const TASKS: Task[] = [
   { title: 'Set up a stock product and record opening stock', how: 'Products → New product (type Stock item), then Stock adjustment → Opening stock.', page: 'products', pageTitle: 'Products', done: (d) => d.stockMoves.some((m) => m.type === 'OPENING') },
   { title: 'Sell a stock product on an invoice', how: 'Sales & Invoicing → New invoice, pick the product in the Product column.', page: 'sales', pageTitle: 'Sales & Invoicing', done: (d) => d.stockMoves.some((m) => m.type === 'SALE' && !m.reversed) },
   { title: 'Post a stock valuation', how: 'Products → Stock valuation → Post stock valuation.', page: 'products', pageTitle: 'Products', done: (d) => d.txns.some((t) => t.type === 'STOCK_JOURNAL') },
+  { title: 'Convert a quotation into a sales order', how: 'Quotes & Sales Orders → New quotation, save, open it and Convert to sales order.', page: 'sales-orders', pageTitle: 'Quotes & Sales Orders', done: (d) => d.orders.some((o) => o.kind === 'SO' && o.fromId) },
+  { title: 'Part-invoice a sales order', how: 'Open a sales order → Invoice… and reduce a quantity, so the order becomes part-invoiced.', page: 'sales-orders', pageTitle: 'Quotes & Sales Orders', done: (d) => d.orders.some((o) => o.kind === 'SO' && (o.status === 'PART_INVOICED' || (o.status === 'COMPLETED' && o.invoiceIds.length > 1))) },
+  { title: 'Receive goods on a purchase order and bill it', how: 'Purchase Orders → New purchase order, Receive goods…, then Create bill….', page: 'purchase-orders', pageTitle: 'Purchase Orders', done: (d) => d.orders.some((o) => o.kind === 'PO' && o.receipts.length > 0 && o.invoiceIds.length > 0) },
   { title: 'Check the trial balance balances', how: 'Reports → Trial Balance. Debits must equal credits (and there must be entries).', page: 'reports', pageTitle: 'Reports', done: (d) => { const tb = trialBalance(d, '9999-12-31'); return tb.rows.length > 0 && tb.debit === tb.credit } }
 ]
 

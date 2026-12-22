@@ -143,5 +143,23 @@ export const GLOSSARY: Record<string, HelpTopic> = {
   stockAdjustment: {
     term: 'Stock adjustment',
     what: 'A change to stock quantities that is not a sale or purchase, such as opening stock, a stock-take correction, damage or loss. A reason must be recorded.'
+  },
+  quotation: {
+    term: 'Quotation',
+    what: 'A written price offer to a customer for goods or services. It does not post to the accounts and is not a VAT invoice.',
+    after: 'If the customer accepts, convert it into a sales order and then invoice it.'
+  },
+  salesOrder: {
+    term: 'Sales order',
+    what: 'A record of what a customer has agreed to buy. Nothing is posted until it is invoiced. An order can be invoiced in parts (part-invoiced) until it is completed.'
+  },
+  purchaseOrder: {
+    term: 'Purchase order (PO)',
+    what: 'A document sent to a supplier asking them to deliver goods or services at an agreed price. It does not post to the accounts.',
+    after: 'Record a goods received note when the goods arrive, then turn the order into a supplier bill.'
+  },
+  goodsReceived: {
+    term: 'Goods received note (GRN)',
+    what: 'A record of the goods actually delivered against a purchase order. Stock items come into stock at the order price; the ledger is only posted when the supplier bill is entered.'
   }
 }

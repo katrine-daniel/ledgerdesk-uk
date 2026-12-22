@@ -22,6 +22,7 @@ import { PayrollPage } from './pages/books/PayrollPage'
 import { SimulatorsPage } from './pages/books/SimulatorsPage'
 import { PracticePage } from './pages/books/PracticePage'
 import { ProductsPage } from './pages/books/ProductsPage'
+import { OrdersPage } from './pages/books/OrdersPage'
 import { CompanyForm } from './pages/CompanyForm'
 import { api } from './lib/api'
 
@@ -88,6 +89,8 @@ function Workspace() {
       case 'simulators': return <SimulatorsPage />
       case 'practice': return <PracticePage />
       case 'products': return <ProductsPage />
+      case 'sales-orders': return <OrdersPage mode="SALES" />
+      case 'purchase-orders': return <OrdersPage mode="PURCHASE" />
       default: return moduleById(page).available ? null : <RoadmapPage page={page} />
     }
   }

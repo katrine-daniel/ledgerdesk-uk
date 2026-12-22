@@ -10,6 +10,12 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   valuation at weighted average cost, low stock report and a "Post stock valuation" journal
   (1000 Stock / 5200 Opening and closing stock movement). Invoices, bills and credit notes can pick a
   product, which fills in price, VAT code and account and moves stock in or out; voiding puts it back.
+- Quotes & Sales Orders: quotations (draft, sent, accepted, expired, converted, cancelled) convert
+  to sales orders, which are invoiced in full or in part (part-invoiced, completed). Quotes and orders
+  never post to the ledgers; only the invoices made from them do. Printable documents.
+- Purchase Orders: raise and print POs, record goods received notes (stock items come into stock at
+  the order price), turn received goods into a supplier bill without adding stock twice, and an
+  Outstanding POs report.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,
