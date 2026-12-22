@@ -25,6 +25,7 @@ import { ProductsPage } from './pages/books/ProductsPage'
 import { OrdersPage } from './pages/books/OrdersPage'
 import { RecurringPage } from './pages/books/RecurringPage'
 import { OpeningBalancesPage } from './pages/books/OpeningBalancesPage'
+import { CreditControlPage } from './pages/books/CreditControlPage'
 import { CompanyForm } from './pages/CompanyForm'
 import { api } from './lib/api'
 
@@ -95,6 +96,7 @@ function Workspace() {
       case 'purchase-orders': return <OrdersPage mode="PURCHASE" />
       case 'recurring': return <RecurringPage />
       case 'opening-balances': return <OpeningBalancesPage />
+      case 'credit-control': return <CreditControlPage />
       default: return moduleById(page).available ? null : <RoadmapPage page={page} />
     }
   }

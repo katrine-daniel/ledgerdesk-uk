@@ -22,7 +22,8 @@ import {
   Package,
   FileText,
   ClipboardList,
-  Repeat
+  Repeat,
+  BellRing
 } from 'lucide-react'
 
 export type PageId =
@@ -51,6 +52,7 @@ export type PageId =
   | 'purchase-orders'
   | 'recurring'
   | 'opening-balances'
+  | 'credit-control'
 
 export interface ModuleDef {
   id: PageId
@@ -73,6 +75,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'audit', label: 'Audit Trail', icon: ScrollText, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+5', purpose: 'Every change made to the company, by whom and when.' },
   { id: 'customers', label: 'Customers', icon: Users, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Customer records, credit limits, statements and aged debtors (the sales ledger).' },
   { id: 'sales', label: 'Sales & Invoicing', icon: Receipt, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Sales invoices, credit notes, receipts, refunds and allocation.' },
+  { id: 'credit-control', label: 'Credit Control', icon: BellRing, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Overdue customers with days overdue, 1st/2nd/final reminder letters and customer statements.' },
   { id: 'sales-orders', label: 'Quotes & Sales Orders', icon: FileText, group: 'Ledgers', release: 'v0.3.0', available: true, purpose: 'Quotations and sales orders: convert a quote to an order, then invoice it in full or in part.' },
   { id: 'suppliers', label: 'Suppliers', icon: Truck, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Supplier records, statements and aged creditors (the purchase ledger).' },
   { id: 'purchases', label: 'Purchases', icon: ShoppingCart, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Purchase orders, supplier bills, credit notes and payments.' },

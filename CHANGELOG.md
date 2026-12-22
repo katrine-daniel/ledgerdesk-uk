@@ -24,6 +24,10 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   by unpaid bill and bank balances, all posted on the books start date against 9999 Suspense.
   Opening invoices keep their original dates for ageing, carry no VAT and can be paid and allocated
   like any other. A check step shows the suspense balance and that the trial balance balances.
+- Credit Control: overdue customers worst first with days overdue per invoice, credit limit check,
+  unallocated payments, and a suggested next letter. Printable 1st, 2nd and final reminder letters
+  (print or save as PDF) recorded in a letters log and the Audit Trail, and printable customer
+  statements with ageing.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,

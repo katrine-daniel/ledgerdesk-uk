@@ -177,5 +177,22 @@ export const GLOSSARY: Record<string, HelpTopic> = {
     term: 'Suspense account',
     what: 'A temporary holding account (9999) for amounts whose proper place is not yet known, and the other side of every opening balance.',
     when: 'It should be cleared to zero once the opening balances are complete or the unknown item is identified.'
+  },
+  creditControl: {
+    term: 'Credit control',
+    what: 'Managing the money customers owe: checking who is overdue, sending reminders and statements, and deciding whether to stop further credit.',
+    why: 'Unpaid invoices are profit without cash. Chasing promptly is the cheapest way to improve cash flow.'
+  },
+  reminderLetter: {
+    term: 'Reminder letter',
+    what: 'A letter asking a customer to pay overdue invoices. Usually a polite 1st reminder, a firmer 2nd reminder and a final reminder that warns of further action such as statutory late payment interest.'
+  },
+  customerStatement: {
+    term: 'Customer statement',
+    what: "A summary of a customer's account for a period: balance brought forward, invoices, credit notes and payments, the balance now owed and how much of it is overdue."
+  },
+  daysOverdue: {
+    term: 'Days overdue',
+    what: 'How many days have passed since an invoice\'s due date (invoice date plus the customer\'s payment terms) without it being paid.'
   }
 }

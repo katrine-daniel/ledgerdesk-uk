@@ -392,6 +392,18 @@ export interface RecurringEntry {
   createdAt: string
 }
 
+/** A credit control reminder letter sent to a customer (1st, 2nd or final). Nothing is posted. */
+export interface CreditReminder {
+  id: string
+  contactId: string
+  level: 1 | 2 | 3
+  date: string
+  itemIds: string[]
+  amount: Pence
+  createdBy: string
+  createdAt: string
+}
+
 /** Department or cost centre used to analyse income and costs (e.g. Retail, Online, Head office). */
 export interface Department {
   code: string
@@ -421,5 +433,6 @@ export interface BooksData {
   orders: Order[]
   departments: Department[]
   recurring: RecurringEntry[]
+  reminders: CreditReminder[]
   counters: Record<string, number>
 }
