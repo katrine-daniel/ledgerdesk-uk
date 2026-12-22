@@ -23,6 +23,7 @@ import {
   FileText,
   ClipboardList,
   Repeat,
+  DatabaseBackup,
   BellRing
 } from 'lucide-react'
 
@@ -51,6 +52,7 @@ export type PageId =
   | 'sales-orders'
   | 'purchase-orders'
   | 'recurring'
+  | 'backup-import'
   | 'opening-balances'
   | 'credit-control'
 
@@ -89,6 +91,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'fixed-assets', label: 'Fixed Assets', icon: Wallet, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Asset register, depreciation and disposals.' },
   { id: 'accountant', label: 'Accountant Tools', icon: Scale, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Accruals, prepayments, budgets and year-end adjustments.' },
   { id: 'payroll', label: 'Payroll (Training)', icon: Users, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Training payroll simulator: PAYE, NI, pensions and payslips. Not a certified payroll service.' },
+  { id: 'backup-import', label: 'Backup & Import', icon: DatabaseBackup, group: 'Tools', release: 'v0.3.0', available: true, purpose: 'Back up and restore the books as a JSON file; import customers, suppliers and products from CSV.' },
   { id: 'simulators', label: 'Simulated Services', icon: PlugZap, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'DEMO bank feeds, HMRC VAT and RTI submission simulators. Nothing is sent to real services.' },
   { id: 'practice', label: 'Practice Mode', icon: GraduationCap, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Assessed practice tasks with feedback checked against your real entries.' },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'Tools', release: 'v0.1.0', available: true, purpose: 'Beginner Mode, demo users, training data and application information.' },

@@ -50,6 +50,10 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   wording now says plainly that a reset gives empty books.
 - Dashboard recent activity refreshes when the books change; resetting the training company no
   longer shows a "Company not found" error.
+- Backup & Import (Tools): download the company's books as a JSON backup and restore it
+  (Administrator or Accountant; every transaction must balance and locked periods must not change),
+  and import customers, suppliers and products from CSV with templates, a preview and
+  all-or-nothing validation.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,

@@ -33,6 +33,7 @@ keeps its data in a SQLite file instead.
 | Fixed assets and depreciation, accruals, prepayments, budgets, year end | ✅ |
 | Training payroll (PAYE incl. Scottish and Welsh codes, NI, student loans, SSP, SMP, pension, payslips, P45/P60) | ✅ training only |
 | Simulated bank feed, HMRC VAT and RTI submissions | ✅ demo only, nothing is sent |
+| Backup and restore (JSON), CSV import of customers, suppliers and products | ✅ |
 | Practice Mode tasks checked against your own entries | ✅ |
 
 Every figure comes from transactions posted in the company. The training company starts with empty

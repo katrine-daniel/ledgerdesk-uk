@@ -245,5 +245,13 @@ export const GLOSSARY: Record<string, HelpTopic> = {
   p45: {
     term: 'P45',
     what: 'The form given to an employee who leaves, showing their tax code, pay and tax to date. The new employer uses it so the right tax continues to be taken.'
+  },
+  backup: {
+    term: 'Backup and restore',
+    what: 'A backup is a copy of all the books saved as a file. Restoring a backup replaces the current books with the copy, so take backups regularly (at least every month end) and before risky changes such as the year end.'
+  },
+  csvImport: {
+    term: 'CSV import',
+    what: 'A CSV (comma-separated values) file is a plain spreadsheet that almost any program can save. Importing one adds many customers, suppliers or products at once instead of typing each record.'
   }
 }
