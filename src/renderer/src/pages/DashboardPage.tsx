@@ -10,6 +10,7 @@ import { useApp } from '../state/app-state'
 
 export function DashboardPage() {
   const { company, openTab, run } = useApp()
+  const { data } = useBooks()
   const [years, setYears] = useState<FinancialYearView[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
 
@@ -19,7 +20,8 @@ export function DashboardPage() {
       setYears(await api('company:financialYears', { companyId: company.id }))
       setAudit(await api('audit:list', { companyId: company.id, limit: 8 }))
     })
-  }, [company, run])
+    // Refresh whenever the books change so Recent activity shows new postings.
+  }, [company, run, data])
 
   if (!company) return <NoCompany />
   const today = todayIso()
@@ -34,9 +36,16 @@ export function DashboardPage() {
       <div className="flex-1 space-y-3 overflow-auto p-4">
         <BeginnerNote title="Welcome to LedgerDesk UK">
           This is the home screen for the open company. Start with Customers and Suppliers, then raise invoices in Sales &amp; Invoicing, enter bills in
-          Purchases and record money in Bank. Every figure below comes from the transactions you have posted; nothing is sample data. Practice Mode
+          Purchases and record money in Bank. Every figure below is calculated from the transactions posted in this company: the ones you enter, plus the fictional sample transactions if you loaded them from Settings → Practice data. Practice Mode
           (under Tools) gives you a list of tasks to work through.
         </BeginnerNote>
+
+        {company.isTraining && data && data.txns.length === 0 && (
+          <div className="flex items-center gap-3 border border-accent-100 bg-accent-50 px-3 py-2 text-[12.5px]">
+            <span className="flex-1">The training company's books are empty. Start entering your own transactions, or load a realistic set of fictional sample customers, suppliers, products and transactions.</span>
+            <button className="btn" onClick={() => openTab('settings', 'Settings')}>Load sample data…</button>
+          </div>
+        )}
 
         {missingYear && (
           <div className="border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900">

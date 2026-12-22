@@ -26,14 +26,19 @@ keeps its data in a SQLite file instead.
 | Chart of accounts, double-entry journals, reversals, account activity | ✅ |
 | Customers and suppliers, invoices, credit notes, payments, refunds, allocation, statements | ✅ |
 | Bank payments, receipts, transfers, CSV statement import, matching, reconciliation | ✅ |
-| VAT return (nine boxes) for standard, cash and flat rate schemes; VAT codes and rates | ✅ |
+| Products and stock control, quotations, sales orders, purchase orders and goods received | ✅ |
+| Recurring entries, opening balances wizard, credit control letters, departments / cost centres | ✅ |
+| VAT return (nine boxes) for standard, cash and flat rate schemes (with the limited cost trader rule), domestic reverse charge, bad debt relief; VAT codes and rates | ✅ |
 | Trial balance, profit and loss, balance sheet, aged debtors and creditors, day books, budget vs actual (CSV and print) | ✅ |
 | Fixed assets and depreciation, accruals, prepayments, budgets, year end | ✅ |
-| Training payroll (PAYE, NI, pension, payslips) | ✅ training only |
+| Training payroll (PAYE incl. Scottish and Welsh codes, NI, student loans, SSP, SMP, pension, payslips, P45/P60) | ✅ training only |
 | Simulated bank feed, HMRC VAT and RTI submissions | ✅ demo only, nothing is sent |
 | Practice Mode tasks checked against your own entries | ✅ |
 
-Every figure comes from transactions you post. There are no dummy buttons or invented figures.
+Every figure comes from transactions posted in the company. The training company starts with empty
+books; Settings → Practice data → Load sample data fills it with a fictional, realistic dataset
+(customers, suppliers, products, invoices, bills and bank entries over several months), posted
+through the same rules as your own entries. There are no dummy buttons or invented figures.
 
 The ledgers are kept per company in the app's local storage, in the web demo and in the desktop app
 alike; moving them into the desktop SQLite database is planned. Payroll and the simulators are for

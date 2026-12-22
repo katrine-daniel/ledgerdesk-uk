@@ -4,12 +4,18 @@ import { api } from '../lib/api'
 import { BeginnerNote, Confirm, InfoTip, PageHeader } from '../components/ui'
 import { useApp, useCan } from '../state/app-state'
 import { forgetBooks } from '../books/store'
+import { useBooks } from '../books/ui'
+import { canLoadSample, loadSampleData } from '../books/sample'
+import { todayIso } from '@shared/dates'
 
 export function SettingsPage() {
   const { settings, refresh, run } = useApp()
   const canManage = useCan('manage')
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [confirmSample, setConfirmSample] = useState(false)
+  const { ctx } = useBooks()
+  const sampleBlocked = ctx ? canLoadSample(ctx) : 'Open the training company first.'
   useEffect(() => {
     void api('app:info').then(setInfo).catch(() => undefined)
   }, [])
@@ -17,10 +23,10 @@ export function SettingsPage() {
   const reset = async () => {
     setConfirmReset(false)
     const old = (await run(() => api('company:list', { includeArchived: true })))?.filter((c) => c.isTraining) ?? []
-    if (await run(() => api('company:resetTrainingCompany'), 'Training company reset to its starting data')) {
-      // The ledgers of the old training company go with it.
-      for (const c of old) forgetBooks(c.id)
+    if (await run(() => api('company:resetTrainingCompany'), 'Training company reset: its books are now empty')) {
+      // Switch to the new company first, then drop the old company's ledgers.
       await refresh()
+      for (const c of old) forgetBooks(c.id)
     }
   }
 
@@ -45,9 +51,16 @@ export function SettingsPage() {
 
         <section className="panel">
           <div className="panel-title">Practice data</div>
-          <div className="flex items-center justify-between gap-4 p-3 text-[12.5px]">
-            <p>Delete the training company <b>Daniel Office Supplies Ltd</b> and recreate it with its original fictional data. Your other companies are not affected.</p>
+          <div className="flex items-center justify-between gap-4 border-b border-slate-100 p-3 text-[12.5px]">
+            <p>Delete the training company <b>Daniel Office Supplies Ltd</b> and recreate it with its fictional company details and <b>empty books</b> (no customers, suppliers or transactions), so you can practise from a clean start. Your other companies are not affected.</p>
             <button className="btn btn-danger shrink-0" disabled={!canManage} onClick={() => setConfirmReset(true)}>Reset training company</button>
+          </div>
+          <div className="flex items-center justify-between gap-4 p-3 text-[12.5px]">
+            <p>
+              Fill the empty training company with a realistic <b>sample dataset</b>: 4 customers, 4 suppliers, 4 products with opening stock, and up to six months of invoices, bills, receipts, payments and bank entries, some left unpaid so the aged reports and credit control have something to show. Everything is posted through the normal screens' rules and appears in the Audit Trail.
+              {sampleBlocked && <span className="block text-slate-500">{sampleBlocked}</span>}
+            </p>
+            <button className="btn shrink-0" disabled={!canManage || !!sampleBlocked} onClick={() => setConfirmSample(true)}>Load sample data</button>
           </div>
         </section>
 
@@ -76,9 +89,18 @@ export function SettingsPage() {
           title="Reset training company"
           danger
           confirmLabel="Delete and recreate"
-          message="All records in the training company will be permanently deleted and it will be recreated from scratch. This cannot be undone. Other companies are not affected."
+          message="All records in the training company will be permanently deleted and it will be recreated with empty books. This cannot be undone. Other companies are not affected. You can then load the sample data if you want example transactions."
           onConfirm={reset}
           onCancel={() => setConfirmReset(false)}
+        />
+      )}
+      {confirmSample && ctx && (
+        <Confirm
+          title="Load sample data"
+          confirmLabel="Load sample data"
+          message="Post the fictional sample customers, suppliers, products and transactions into the training company? They can be removed again with Reset training company."
+          onConfirm={async () => { setConfirmSample(false); await run(() => loadSampleData(ctx, todayIso()).then((n) => n), 'Sample data loaded') }}
+          onCancel={() => setConfirmSample(false)}
         />
       )}
     </div>

@@ -44,6 +44,12 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   paid with PAYE), SSP (waiting days, four-day rule, lower earnings limit) and SMP (90% for six
   weeks then the standard rate, 92% recovered) entered as monthly adjustments, unpaid days,
   leaving dates, and printable training P45 and P60. 2025/26 rates, clearly labelled as training.
+- Optional sample dataset for the training company (Settings → Practice data → Load sample data):
+  four customers, four suppliers, four products with opening stock and up to six months of
+  invoices, bills, receipts, payments and bank entries, some left unpaid. The reset and Dashboard
+  wording now says plainly that a reset gives empty books.
+- Dashboard recent activity refreshes when the books change; resetting the training company no
+  longer shows a "Company not found" error.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,
