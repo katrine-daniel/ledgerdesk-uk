@@ -221,5 +221,29 @@ export const GLOSSARY: Record<string, HelpTopic> = {
     term: 'Cash accounting scheme',
     what: 'A VAT scheme where VAT is accounted for when money is received from customers and paid to suppliers, instead of on invoice dates. Available to businesses with taxable turnover up to £1.35 million.',
     why: 'It helps cash flow: you do not pay HMRC VAT on sales until the customer has paid you.'
+  },
+  taxCode: {
+    term: 'Tax code',
+    what: 'The code HMRC gives each employee that tells the employer how much tax-free pay to allow. 1257L means £12,579 a year tax-free. An S prefix means Scottish rates and bands, C means Welsh. BR, D0 and D1 tax all pay at one rate; K codes add to taxable pay; M1 or W1 means non-cumulative.'
+  },
+  studentLoan: {
+    term: 'Student and postgraduate loans',
+    what: 'Repayments taken through payroll: 9% of pay above the plan threshold (Plan 1, 2, 4 or 5) and 6% above the postgraduate threshold, rounded down to whole pounds and paid to HMRC with PAYE.'
+  },
+  ssp: {
+    term: 'Statutory Sick Pay (SSP)',
+    what: 'The minimum sick pay employers must pay employees who are off sick for at least four days in a row and earn at least the lower earnings limit. Nothing is paid for the first three waiting days.'
+  },
+  smp: {
+    term: 'Statutory Maternity Pay (SMP)',
+    what: 'Paid for up to 39 weeks: 90% of average weekly earnings for the first six weeks, then the standard weekly rate (or 90% if lower). Most employers recover 92% from HMRC by paying less PAYE.'
+  },
+  p60: {
+    term: 'P60',
+    what: "The end of year certificate every employee still employed on 5 April receives, showing the year's pay, tax, NI and student loan deductions in that job."
+  },
+  p45: {
+    term: 'P45',
+    what: 'The form given to an employee who leaves, showing their tax code, pay and tax to date. The new employer uses it so the right tax continues to be taken.'
   }
 }

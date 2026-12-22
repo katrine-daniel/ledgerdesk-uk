@@ -261,12 +261,26 @@ export interface Employee {
   pensionOptIn: boolean
   startDate: string
   active: boolean
+  studentLoanPlan?: StudentLoanPlan
+  postgraduateLoan?: boolean
+  /** Last day of employment; used for the P45. */
+  leaveDate?: string
 }
+
+export type StudentLoanPlan = 'NONE' | 'PLAN1' | 'PLAN2' | 'PLAN4' | 'PLAN5'
 
 export interface Payslip {
   employeeId: string
   name: string
   taxCode: string
+  /** Salary for the month after any unpaid days (older payslips: absent, gross is all basic pay). */
+  basicPay?: Pence
+  ssp?: Pence
+  smp?: Pence
+  /** Share of SMP recovered from HMRC (reduces what is paid over). */
+  smpRecovered?: Pence
+  studentLoan?: Pence
+  postgradLoan?: Pence
   gross: Pence
   tax: Pence
   employeeNi: Pence

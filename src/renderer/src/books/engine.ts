@@ -27,7 +27,7 @@ import type {
   TxnType,
   VatEntry
 } from './types'
-import { calculatePayslip, taxPeriodFor } from './payroll'
+import { calculatePayslip, taxMonthStart, taxPeriodFor, type PayAdjustment } from './payroll'
 import { computeVatReturn, accountBalance } from './reports'
 import { averageCost, moveStockInside, reverseStockForSource } from './stock'
 import { requireDepartment } from './departments'
@@ -1095,19 +1095,23 @@ export async function saveEmployee(ctx: BooksCtx, e: Employee): Promise<void> {
   await audit(ctx, e.id ? 'UPDATE' : 'CREATE', 'Employee', `${e.id ? 'Updated' : 'Added'} training employee ${e.code.toUpperCase()} ${e.name.trim()}`)
 }
 
-export async function runPayroll(ctx: BooksCtx, payDate: string): Promise<PayRun> {
+export async function runPayroll(ctx: BooksCtx, payDate: string, adjustments: Record<string, PayAdjustment> = {}): Promise<PayRun> {
   can(ctx, 'write')
   await assertOpen(ctx, payDate)
   const { taxYear, taxMonth } = taxPeriodFor(payDate)
   const run = changeBooks(ctx.company.id, (d) => {
     if (d.payRuns.some((r) => r.taxYear === taxYear && r.taxMonth === taxMonth)) throw new BooksError(`Tax month ${taxMonth} of ${taxYear} has already been paid`)
-    const employees = d.employees.filter((e) => e.active && e.startDate <= payDate)
+    const monthStart = taxMonthStart(taxYear, taxMonth)
+    const employees = d.employees.filter((e) => e.active && e.startDate <= payDate && (!e.leaveDate || e.leaveDate >= monthStart))
     if (!employees.length) throw new BooksError('There are no active employees to pay')
     const payslips = employees.map((e) => {
       const previous = d.payRuns.filter((r) => r.taxYear === taxYear && r.taxMonth < taxMonth).flatMap((r) => r.payslips.filter((p) => p.employeeId === e.id))
-      return calculatePayslip(e, taxMonth, previous)
+      return calculatePayslip(e, taxMonth, previous, adjustments[e.id])
     })
-    const t = (k: keyof (typeof payslips)[number]) => sumPence(payslips.map((p) => p[k] as number))
+    const t = (k: keyof (typeof payslips)[number]) => sumPence(payslips.map((p) => (p[k] as number | undefined) ?? 0))
+    const loans = t('studentLoan') + t('postgradLoan')
+    const recovered = t('smpRecovered')
+    const hmrc = t('tax') + t('employeeNi') + t('employerNi') + loans - recovered
     const id = newId()
     const txn = post(d, ctx, {
       type: 'PAYROLL',
@@ -1118,7 +1122,10 @@ export async function runPayroll(ctx: BooksCtx, payDate: string): Promise<PayRun
         { accountCode: sysCode(d, SYSTEM.grossWages), debit: t('gross'), credit: 0 },
         { accountCode: sysCode(d, SYSTEM.employerNi), debit: t('employerNi'), credit: 0 },
         { accountCode: sysCode(d, SYSTEM.employerPension), debit: t('employerPension'), credit: 0 },
-        { accountCode: sysCode(d, SYSTEM.payeNi), debit: 0, credit: t('tax') + t('employeeNi') + t('employerNi') },
+        // HMRC is owed tax, NI and loan repayments less SMP recovered (can be a refund due in a quiet month).
+        { accountCode: sysCode(d, SYSTEM.payeNi), debit: Math.max(0, -hmrc), credit: Math.max(0, hmrc) },
+        // SMP recovered from HMRC reduces the cost of wages.
+        { accountCode: sysCode(d, SYSTEM.grossWages), debit: 0, credit: recovered, description: 'SMP recovered from HMRC' },
         { accountCode: sysCode(d, SYSTEM.pension), debit: 0, credit: t('employeePension') + t('employerPension') },
         { accountCode: sysCode(d, SYSTEM.netWages), debit: 0, credit: t('net') }
       ],

@@ -39,6 +39,11 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
   accounting), and VAT bad debt relief on invoices more than six months overdue (VAT → Bad debt
   relief; claimed in box 4, debt written off to 6950). Cash accounting continues to count VAT on
   payment.
+- Payroll (training): Scottish (S) tax codes with the six Scottish bands and SBR/SD0–SD3, Welsh (C)
+  codes, student loans Plan 1, 2, 4 and 5 and postgraduate loans (rounded down to whole pounds and
+  paid with PAYE), SSP (waiting days, four-day rule, lower earnings limit) and SMP (90% for six
+  weeks then the standard rate, 92% recovered) entered as monthly adjustments, unpaid days,
+  leaving dates, and printable training P45 and P60. 2025/26 rates, clearly labelled as training.
 - Unit tests for the ledger engine and stock (posting balance, allocation, locked periods, AVCO).
 - Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
   React screens with a browser-only backend that applies the same validation, role permissions,

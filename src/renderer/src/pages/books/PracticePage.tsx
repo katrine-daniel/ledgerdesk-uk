@@ -46,6 +46,8 @@ const TASKS: Task[] = [
   { title: 'Tag a sale to a department', how: 'Nominal Ledger → Departments → New department, then post an invoice with that department on the line and run the Profit and Loss for it in Reports.', page: 'nominal', pageTitle: 'Nominal Ledger', done: (d) => d.txns.some((t) => t.lines.some((l) => l.departmentCode)) },
   { title: 'Post a reverse charge construction bill', how: 'Purchases → New bill with VAT code RC, then look at boxes 1 and 4 of the VAT return.', page: 'purchases', pageTitle: 'Purchases', done: (d) => d.items.some((i) => i.kind === 'PI' && i.lines.some((l) => l.vatCode === 'RC')) },
   { title: 'Claim VAT bad debt relief', how: 'Post a sales invoice dated over seven months ago, then VAT → Bad debt relief → Claim relief….', page: 'vat', pageTitle: 'VAT', done: (d) => d.items.some((i) => i.badDebtRelief) },
+  { title: 'Pay a Scottish employee with a student loan', how: 'Payroll → Add employee with tax code S1257L and Plan 2, then Run payroll.', page: 'payroll', pageTitle: 'Payroll (Training)', done: (d) => d.payRuns.some((r) => r.payslips.some((p) => p.taxCode.startsWith('S') && (p.studentLoan ?? 0) > 0)) },
+  { title: 'Print a training P60', how: 'Payroll → P45 and P60 → choose P60, an employee and the tax year, then Print.', page: 'payroll', pageTitle: 'Payroll (Training)', done: (d) => d.payRuns.length > 0 },
   { title: 'Check the trial balance balances', how: 'Reports → Trial Balance. Debits must equal credits (and there must be entries).', page: 'reports', pageTitle: 'Reports', done: (d) => { const tb = trialBalance(d, '9999-12-31'); return tb.rows.length > 0 && tb.debit === tb.credit } }
 ]
 
