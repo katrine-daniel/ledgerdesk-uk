@@ -6,6 +6,12 @@ companies, ledgers, VAT, banking, reports and accountant tools, with a built-in 
 > Training software. It is not certified for statutory, HMRC (MTD) or payroll RTI filing. All simulated
 > services are clearly marked DEMO and never contact real banks or HMRC.
 
+**Try it in your browser:** https://katrine-daniel.github.io/ledgerdesk-uk/
+
+The web demo runs the same screens as the desktop app. Its data is saved only in your own browser
+(localStorage), and **Reset demo** at the top starts again with the training company. The desktop app
+keeps its data in a SQLite file instead.
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ## Status — v0.1.0 Desktop Foundation
@@ -35,7 +41,8 @@ they will do. There are no dummy buttons or invented figures.
 
 ## Install (Windows)
 
-Download `LedgerDesk-UK-Setup-<version>.exe` from the repository's **Releases** page and run it.
+No installer has been published on the **Releases** page yet. To make one, build it from source
+(see below) with `npm run dist:win`; it is written to `release/LedgerDesk-UK-Setup-<version>.exe`.
 The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC":
 choose **More info → Run anyway**. Uninstall from *Settings → Apps*. Your data in
 `%APPDATA%\LedgerDesk UK` is kept when you uninstall.
@@ -71,6 +78,8 @@ On first start LedgerDesk creates its database and the training company
 | `npm test` | Unit and integration tests (Vitest, real SQLite files) |
 | `npm run test:e2e` | Build, then drive the real Electron app with Playwright |
 | `npm run dist:win` | Build the Windows installer into `release/` |
+| `npm run dev:web` | Run the browser demo with hot reload (open `/web.html`) |
+| `npm run build:web` | Build the browser demo into `dist-web/` (deployed to GitHub Pages on every push to `main`) |
 | `npm run typecheck` | TypeScript checks for main/preload and renderer |
 | `npm run db:migration -- <name>` | Generate the next SQL migration after editing `prisma/schema.prisma` |
 
@@ -113,4 +122,4 @@ main process.
 
 ## Licence
 
-Private project. Not affiliated with any commercial accounting software vendor.
+Personal training project. Not affiliated with any commercial accounting software vendor.

@@ -2,11 +2,22 @@
 
 All notable changes to LedgerDesk UK are recorded here. Versions follow the milestone plan in the README.
 
+## [Unreleased]
+
+### Added
+- Browser demo on GitHub Pages (https://katrine-daniel.github.io/ledgerdesk-uk/). It uses the same
+  React screens with a browser-only backend that applies the same validation, role permissions,
+  period-locking order and audit trail, and saves data in the visitor's browser (localStorage).
+- `npm run dev:web` and `npm run build:web` scripts and a GitHub Actions workflow that deploys the demo.
+
+### Fixed
+- README no longer says the installer can be downloaded from the Releases page; none is published yet.
+
 ## [0.1.1] — Windows installer — 2026-12-22
 
 ### Added
 - Windows installer (`LedgerDesk-UK-Setup-0.1.1.exe`, NSIS, per-user install, choice of folder,
-  desktop and Start menu shortcuts) built with electron-builder. Published on the GitHub Releases page.
+  desktop and Start menu shortcuts) built with electron-builder.
 - Application icon.
 - `npm run dist:win` script. Unused Prisma database engines are left out of the package.
 

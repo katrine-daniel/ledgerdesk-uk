@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LedgerDesk UK – web demo</title>
+    <meta name="description" content="Browser demo of LedgerDesk UK, a desktop accounting and bookkeeping practice application." />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'"
+    />
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: flex; flex-direction: column; }
+      #demo-bar {
+        flex: none; display: flex; align-items: center; justify-content: center; gap: 12px;
+        padding: 4px 12px; background: #fef3c7; color: #78350f; border-bottom: 1px solid #fcd34d;
+        font: 12px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      #demo-bar a { color: inherit; font-weight: 600; }
+      #demo-bar button {
+        font: inherit; color: inherit; background: #fff7d6; border: 1px solid #f59e0b; border-radius: 3px;
+        padding: 1px 8px; cursor: pointer;
+      }
+      #root { flex: 1; min-height: 0; }
+      #root > * { height: 100% !important; }
+    </style>
+  </head>
+  <body>
+    <div id="demo-bar">
+      <span>Web demo: your changes are saved only in this browser. For the full app, run the desktop version from
+        <a href="https://github.com/katrine-daniel/ledgerdesk-uk" target="_blank" rel="noopener">GitHub</a>.</span>
+      <button type="button">Reset demo</button>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/web/entry.tsx"></script>
+  </body>
+</html>

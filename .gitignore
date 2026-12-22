@@ -10,3 +10,5 @@ prisma/dev.db*
 src/main/generated/
 .env
 .env.*
+dist-web/
+*.tsbuildinfo
