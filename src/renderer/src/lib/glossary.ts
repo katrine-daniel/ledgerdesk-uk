@@ -1,0 +1,118 @@
+/** Plain-English explanations used by tooltips, info icons and the Help glossary. */
+export interface HelpTopic {
+  term: string
+  what: string
+  why?: string
+  when?: string
+  example?: string
+  after?: string
+}
+
+export const GLOSSARY: Record<string, HelpTopic> = {
+  company: {
+    term: 'Company',
+    what: 'A separate set of accounts for one business. Each company has its own customers, suppliers, ledgers and reports.',
+    why: 'Bookkeepers and accountants often look after several businesses, and their figures must never mix.',
+    example: 'Daniel Office Supplies Ltd is the fictional training company included with LedgerDesk.'
+  },
+  companyNumber: {
+    term: 'Company registration number',
+    what: 'The number Companies House gives a limited company when it is incorporated.',
+    why: 'It must appear on invoices and letters of a limited company.',
+    example: '8 digits such as 09876543, or 2 letters + 6 digits for Scotland (SC123456).'
+  },
+  vatRegistered: {
+    term: 'VAT registered',
+    what: 'Whether the business is registered with HMRC for Value Added Tax.',
+    why: 'A VAT-registered business charges VAT on its sales and can reclaim VAT on its purchases.',
+    when: 'Registration is compulsory once VAT-taxable turnover goes over the registration threshold.',
+    after: 'When ticked, LedgerDesk will add VAT to invoices and prepare VAT returns for this company.'
+  },
+  vatNumber: {
+    term: 'VAT registration number',
+    what: 'The 9-digit number HMRC gives a VAT-registered business, usually written with a GB prefix.',
+    why: 'It must be shown on VAT invoices. LedgerDesk checks it with the HMRC check-digit rule.',
+    example: 'GB555 9876 21 (fictional).'
+  },
+  vatScheme: {
+    term: 'VAT scheme',
+    what: 'The method the business uses to work out the VAT it pays to HMRC.',
+    example:
+      'Standard (invoice) accounting: VAT is due when invoices are issued. Cash accounting: VAT is due when money is received or paid. Flat Rate: a fixed percentage of gross turnover is paid.'
+  },
+  vatReturnFrequency: {
+    term: 'VAT return frequency',
+    what: 'How often VAT returns are sent to HMRC.',
+    example: 'Most businesses file quarterly. The Annual Accounting Scheme uses one return a year.'
+  },
+  flatRate: {
+    term: 'Flat rate percentage',
+    what: 'Under the Flat Rate Scheme, the percentage of VAT-inclusive turnover paid to HMRC. It depends on the trade sector.',
+    example: '16.5% for a limited cost trader.'
+  },
+  financialYear: {
+    term: 'Financial year',
+    what: 'The 12-month period the business prepares its annual accounts for. It does not have to match the calendar year.',
+    example: 'Many UK companies use 1 April to 31 March, matching the tax year.',
+    after: 'LedgerDesk splits each financial year into 12 monthly accounting periods.'
+  },
+  accountingPeriod: {
+    term: 'Accounting period',
+    what: 'One month within the financial year. Transactions are dated into a period and reports can be run by period.',
+    why: 'Working in periods lets you close off and check each month (month-end).'
+  },
+  periodLock: {
+    term: 'Period locking',
+    what: 'Locking a period stops any transaction from being posted with a date inside it.',
+    why: 'Once a month has been reconciled, reported or included in a VAT return, its figures should not change.',
+    when: 'Lock a period after month-end checks. Periods are locked in date order.',
+    after: 'Corrections must then be made in an open period, which keeps a clear audit trail.'
+  },
+  booksStartDate: {
+    term: 'Books start date',
+    what: 'The first date LedgerDesk will hold transactions for this company.',
+    why: 'Balances before this date are entered as opening balances instead of individual transactions.',
+    example: 'A company moving to LedgerDesk on 1 April 2026 enters its balances as at 31 March 2026.'
+  },
+  baseCurrency: {
+    term: 'Base currency',
+    what: 'The currency the accounts are kept in. All reports are produced in this currency.',
+    example: 'Pound sterling (GBP) for UK businesses.'
+  },
+  auditTrail: {
+    term: 'Audit trail',
+    what: 'A permanent record of who did what and when in the accounts.',
+    why: 'It proves how figures were produced and makes errors and changes traceable.'
+  },
+  beginnerMode: {
+    term: 'Beginner Mode',
+    what: 'Shows extra explanations, examples and guidance beside screens and forms.',
+    after: 'Turn it off for a compact layout once you are comfortable with the software.'
+  },
+  userRole: {
+    term: 'User role',
+    what: 'Controls what a user may do. Administrators and Accountants can set up companies and lock periods; Bookkeepers can enter and edit records; Read-only users can only view.',
+    example: 'These are demo users for practising permissions. There are no passwords.'
+  },
+  nominalCode: {
+    term: 'Nominal code',
+    what: 'An account number used to classify financial transactions.',
+    example: '4000 may represent Sales Revenue.'
+  },
+  debtors: { term: 'Debtors', what: 'Customers who owe money to the business because they have received goods or services but have not paid yet.' },
+  creditors: { term: 'Creditors', what: 'Suppliers the business owes money to.' },
+  reconciliation: {
+    term: 'Reconciliation',
+    what: 'Comparing transactions recorded in your accounting software against your bank statement to check that they match.'
+  },
+  vatControl: { term: 'VAT Control Account', what: 'An account that tracks VAT collected from customers and VAT paid to suppliers.' },
+  trialBalance: {
+    term: 'Trial Balance',
+    what: 'A report showing the debit and credit balances of nominal accounts. Total debits should equal total credits.'
+  },
+  doubleEntry: {
+    term: 'Double-entry',
+    what: 'Every transaction is recorded in at least two accounts: a debit in one and an equal credit in another.',
+    example: 'A £1,200 customer payment: Debit Bank £1,200, Credit Trade Debtors £1,200.'
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "ledgerdesk-uk",
+  "productName": "LedgerDesk UK",
+  "version": "0.1.0",
+  "description": "UK desktop accounting and bookkeeping practice software (training application).",
+  "main": "./out/main/index.js",
+  "author": "katrine-daniel",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "postinstall": "node node_modules/electron/install.js && prisma generate",
+    "dev": "electron-vite dev",
+    "build": "npm run typecheck && electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "electron-vite build && playwright test",
+    "db:generate": "prisma generate",
+    "db:migration": "node scripts/make-migration.mjs"
+  },
+  "dependencies": {
+    "@libsql/client": "0.17.4",
+    "@prisma/adapter-libsql": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "lucide-react": "1.95.0",
+    "prisma": "7.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

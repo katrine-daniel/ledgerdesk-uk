@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react'
+import { AppStateProvider, useApp } from './state/app-state'
+import { Sidebar, StatusBar, TabBar, Toasts, TopBar } from './components/Shell'
+import { MODULES, moduleById, type PageId } from './lib/modules'
+import { DashboardPage } from './pages/DashboardPage'
+import { CompanyDetailsPage } from './pages/CompanyDetailsPage'
+import { PeriodsPage } from './pages/PeriodsPage'
+import { CompaniesPage } from './pages/CompaniesPage'
+import { AuditPage } from './pages/AuditPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { HelpPage } from './pages/HelpPage'
+import { RoadmapPage } from './pages/RoadmapPage'
+import { CompanyForm } from './pages/CompanyForm'
+import { api } from './lib/api'
+
+export function App() {
+  return (
+    <AppStateProvider>
+      <Workspace />
+    </AppStateProvider>
+  )
+}
+
+function Workspace() {
+  const { ready, fatal, tabs, activeTab, openTab, closeTab, setActiveTab, refresh, run } = useApp()
+  const [newCompany, setNewCompany] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F1') {
+        e.preventDefault()
+        openTab('help', 'Help & Glossary')
+      } else if (e.altKey && /^[1-5]$/.test(e.key)) {
+        const m = MODULES.find((x) => x.shortcut === `Alt+${e.key}`)
+        if (m) {
+          e.preventDefault()
+          openTab(m.id, m.label)
+        }
+      } else if (e.ctrlKey && e.key.toLowerCase() === 'w') {
+        e.preventDefault()
+        closeTab(activeTab)
+      } else if (e.ctrlKey && e.key === 'Tab') {
+        e.preventDefault()
+        const i = tabs.findIndex((t) => t.key === activeTab)
+        const next = tabs[(i + (e.shiftKey ? -1 : 1) + tabs.length) % tabs.length]
+        setActiveTab(next.key)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tabs, activeTab, openTab, closeTab, setActiveTab])
+
+  if (fatal) return <div className="p-6 text-[13px] text-red-800">LedgerDesk could not start: {fatal}</div>
+  if (!ready) return <div className="p-6 text-[13px] text-slate-500">Opening LedgerDesk…</div>
+
+  const render = (page: PageId) => {
+    switch (page) {
+      case 'dashboard': return <DashboardPage />
+      case 'company-details': return <CompanyDetailsPage />
+      case 'periods': return <PeriodsPage />
+      case 'companies': return <CompaniesPage onNewCompany={() => setNewCompany(true)} />
+      case 'audit': return <AuditPage />
+      case 'settings': return <SettingsPage />
+      case 'help': return <HelpPage />
+      default: return moduleById(page).available ? null : <RoadmapPage page={page} />
+    }
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <TopBar onNewCompany={() => setNewCompany(true)} />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar />
+        <main className="flex min-w-0 flex-1 flex-col">
+          <TabBar />
+          <div className="relative min-h-0 flex-1">
+            {tabs.map((t) => (
+              <div key={t.key} className={`absolute inset-0 ${t.key === activeTab ? '' : 'hidden'}`}>
+                {render(t.page)}
+              </div>
+            ))}
+          </div>
+        </main>
+      </div>
+      <StatusBar />
+      <Toasts />
+      {newCompany && (
+        <CompanyForm
+          onClose={() => setNewCompany(false)}
+          onSaved={async (c) => {
+            setNewCompany(false)
+            await run(() => api('company:switch', { id: c.id }))
+            await refresh()
+            openTab('company-details', 'Company Details')
+          }}
+        />
+      )}
+    </div>
+  )
+}

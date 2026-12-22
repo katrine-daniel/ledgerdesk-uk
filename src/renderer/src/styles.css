@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-navy-950: #0e1626;
+  --color-navy-900: #16213a;
+  --color-navy-800: #1e2b4a;
+  --color-navy-700: #2a3a5f;
+  --color-navy-600: #3a4c75;
+  --color-accent-50: #f4f1ff;
+  --color-accent-100: #e9e3ff;
+  --color-accent-500: #6b52d6;
+  --color-accent-600: #5a41c2;
+  --color-accent-700: #4a33a3;
+  --font-sans: 'Segoe UI', 'Segoe UI Variable', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  @apply bg-slate-100 text-[13px] text-slate-800 antialiased select-none;
+  font-family: var(--font-sans);
+}
+input,
+select,
+textarea {
+  @apply select-text;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.btn {
+  @apply inline-flex h-7 shrink-0 items-center gap-1.5 rounded-sm whitespace-nowrap border border-slate-300 bg-white px-2.5 text-[12.5px] text-slate-700 hover:bg-slate-50 active:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50;
+}
+.btn-primary {
+  @apply border-accent-600 bg-accent-600 text-white hover:bg-accent-700 active:bg-accent-700;
+}
+.btn-danger {
+  @apply border-red-700 bg-red-700 text-white hover:bg-red-800;
+}
+.input {
+  @apply h-7 w-full rounded-sm border border-slate-300 bg-white px-2 text-[13px] outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:bg-slate-100 disabled:text-slate-500;
+}
+.input-error {
+  @apply border-red-500 focus:border-red-500 focus:ring-red-500;
+}
+.panel {
+  @apply border border-slate-300 bg-white;
+}
+.panel-title {
+  @apply flex h-8 items-center justify-between border-b border-slate-200 bg-slate-50 px-3 text-[12px] font-semibold tracking-wide text-slate-600 uppercase;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded bg-slate-300;
+}

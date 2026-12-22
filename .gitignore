@@ -1,0 +1,12 @@
+node_modules/
+out/
+dist/
+release/
+test-results/
+playwright-report/
+*.db
+*.db-journal
+prisma/dev.db*
+src/main/generated/
+.env
+.env.*

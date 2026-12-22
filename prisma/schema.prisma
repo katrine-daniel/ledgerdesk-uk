@@ -1,0 +1,109 @@
+// LedgerDesk UK — database schema
+// Monetary values are always stored as integer pence (Int).
+// Accounting dates are stored as ISO "YYYY-MM-DD" strings to avoid time-zone drift (GMT/BST).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/main/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Company {
+  id                     String   @id @default(cuid())
+  name                   String
+  tradingName            String?
+  companyNumber          String?
+  addressLine1           String
+  addressLine2           String?
+  town                   String
+  county                 String?
+  postcode               String
+  country                String   @default("United Kingdom")
+  phone                  String?
+  email                  String?
+  website                String?
+  vatRegistered          Boolean  @default(false)
+  vatNumber              String?
+  vatScheme              String   @default("NOT_REGISTERED") // STANDARD | CASH | FLAT_RATE | NOT_REGISTERED
+  vatReturnFrequency     String   @default("QUARTERLY") // MONTHLY | QUARTERLY | ANNUAL
+  flatRateBasisPoints    Int? // e.g. 1650 = 16.50%
+  baseCurrency           String   @default("GBP")
+  financialYearStartMonth Int     @default(4) // 1-12
+  booksStartDate         String // YYYY-MM-DD
+  isTraining             Boolean  @default(false)
+  archivedAt             DateTime?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  financialYears FinancialYear[]
+  periods        AccountingPeriod[]
+  auditLogs      AuditLog[]
+}
+
+model FinancialYear {
+  id        String   @id @default(cuid())
+  companyId String
+  label     String
+  startDate String
+  endDate   String
+  status    String   @default("OPEN") // OPEN | CLOSED
+  createdAt DateTime @default(now())
+
+  company Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  periods AccountingPeriod[]
+
+  @@unique([companyId, startDate])
+}
+
+model AccountingPeriod {
+  id              String    @id @default(cuid())
+  companyId       String
+  financialYearId String
+  periodNumber    Int
+  name            String
+  startDate       String
+  endDate         String
+  status          String    @default("OPEN") // OPEN | LOCKED
+  lockedAt        DateTime?
+  lockedBy        String?
+
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  financialYear FinancialYear @relation(fields: [financialYearId], references: [id], onDelete: Cascade)
+
+  @@unique([financialYearId, periodNumber])
+  @@index([companyId, startDate])
+}
+
+model User {
+  id          String   @id @default(cuid())
+  username    String   @unique
+  displayName String
+  role        String // ADMINISTRATOR | ACCOUNTANT | BOOKKEEPER | READ_ONLY
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  companyId  String?
+  userName   String
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  details    String? // JSON
+  createdAt  DateTime @default(now())
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, createdAt])
+}
+
+model AppSetting {
+  key   String @id
+  value String
+}

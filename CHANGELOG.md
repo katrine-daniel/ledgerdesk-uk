@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to LedgerDesk UK are recorded here. Versions follow the milestone plan in the README.
+
+## [0.1.0] — Desktop Foundation — 2026-12-22
+
+### Added
+- Electron desktop application (React 19, TypeScript, Tailwind CSS 4, electron-vite).
+- Secure architecture: context isolation, sandboxed renderer, no Node integration, a single whitelisted
+  IPC bridge, Zod validation of every request, sender-origin checks, navigation and new-window blocking,
+  Content Security Policy, all permission requests denied.
+- SQLite database via Prisma ORM (libSQL driver adapter), stored per user in the app data folder.
+  Built-in migration runner applies versioned SQL migrations at start-up.
+- Company management: create (5-step guided wizard), edit, open/switch, archive and restore companies.
+  UK validation for postcodes, Companies House numbers and VAT numbers (HMRC check digits).
+- VAT registration settings: scheme (standard, cash, flat rate), return frequency, flat-rate percentage.
+- Financial years with 12 monthly accounting periods, adding the next year, and period locking/unlocking
+  in date order with role checks.
+- Audit trail of every change with user, time and before/after details.
+- Demo users with roles (Administrator, Accountant, Bookkeeper, Read-only) enforced in the main process.
+- Fictional training company **Daniel Office Supplies Ltd**, created on first start and resettable without
+  affecting other companies.
+- Desktop shell: fixed navigation, company selector, quick navigation (Ctrl+K), multiple working tabs,
+  sortable/resizable tables with right-click menus, keyboard shortcuts, confirmation dialogs, status bar.
+- Learning foundation: Beginner Mode (persisted), information icons explaining what/why/when/example/
+  what happens next, tooltips, guidance panels and a searchable glossary.
+- Shared money helpers using integer pence and basis-point rates with half-up rounding.
+- 25 unit tests (Vitest) and 2 end-to-end tests (Playwright driving the real Electron app).
