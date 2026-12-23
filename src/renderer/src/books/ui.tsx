@@ -137,10 +137,12 @@ export function DateInput({ value, onChange, className = '', min, max }: { value
 /** Sub-navigation inside a module page. */
 export function SubTabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
   return (
-    <div className="flex gap-0.5 border-b border-slate-300 bg-slate-50 px-3 pt-1.5">
+    <div className="flex gap-0.5 border-b border-slate-300 bg-slate-50 px-3 pt-1.5" role="tablist" aria-label="Sections">
       {tabs.map((t) => (
         <button
           key={t.id}
+          role="tab"
+          aria-selected={t.id === value}
           onClick={() => onChange(t.id)}
           className={`rounded-t-sm border border-b-0 px-3 py-1 text-[12.5px] ${t.id === value ? 'border-slate-300 bg-white font-semibold text-navy-900' : 'border-transparent text-slate-600 hover:bg-slate-100'}`}
         >

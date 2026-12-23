@@ -37,9 +37,9 @@ export function ReportsPage() {
   const deptName = dept === NO_DEPARTMENT ? 'No department' : data.departments.find((x) => x.code === dept)?.name
   return (
     <div className="flex h-full">
-      <div className="w-52 shrink-0 border-r border-slate-300 bg-white py-2">
+      <div className="w-52 shrink-0 border-r border-slate-300 bg-white py-2" role="tablist" aria-label="Reports" aria-orientation="vertical">
         {REPORTS.map((r) => (
-          <button key={r.id} onClick={() => setReport(r.id)} className={`block w-full px-3 py-1.5 text-left text-[12.5px] ${r.id === report ? 'bg-accent-100 font-semibold text-navy-900' : 'hover:bg-slate-100'}`}>{r.label}</button>
+          <button key={r.id} role="tab" aria-selected={r.id === report} onClick={() => setReport(r.id)} className={`block w-full px-3 py-1.5 text-left text-[12.5px] ${r.id === report ? 'bg-accent-100 font-semibold text-navy-900' : 'hover:bg-slate-100'}`}>{r.label}</button>
         ))}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">

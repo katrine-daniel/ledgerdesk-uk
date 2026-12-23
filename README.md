@@ -91,6 +91,7 @@ On first start LedgerDesk creates its database and the training company
 | `npm start` | Run the production build |
 | `npm test` | Unit and integration tests (Vitest, real SQLite files) |
 | `npm run test:e2e` | Build, then drive the real Electron app with Playwright |
+| `npm run test:smoke` | Open every module and tab of the web demo (dev server and built site, as Administrator and Read-only) and fail on any console error or warning, uncaught error or failed request. Uses Microsoft Edge on Windows; elsewhere run `npx playwright install chromium` first |
 | `npm run dist:win` | Build the Windows installer into `release/` |
 | `npm run dev:web` | Run the browser demo with hot reload (open `/web.html`) |
 | `npm run build:web` | Build the browser demo into `dist-web/` (deployed to GitHub Pages on every push to `main`) |

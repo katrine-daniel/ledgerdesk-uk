@@ -5,6 +5,10 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
 ## [Unreleased]
 
 ### Added
+- Smoke test (`npm run test:smoke`): opens every module and every section tab of the web demo with
+  sample data loaded, as Administrator and as Read-only, on both the dev server (React development
+  warnings) and the built site, and fails on any console error or warning, uncaught error, unhandled
+  promise rejection, failed request or HTTP error.
 - Users & Access (Administrators only): add, edit, deactivate and re-activate users, set their role
   and an optional 4–6 digit PIN (stored as a salted hash; training app, no passwords). Roles:
   Administrator (everything), Accountant (everything except users), Bookkeeper (ledgers and bank,
@@ -97,6 +101,8 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
 - Printing of invoices, statements, payslips and reports.
 
 ### Fixed
+- The web demo requested a missing /favicon.ico on every page load (a 404 in the browser console);
+  it now has a built-in icon. Section tabs and the report list are marked up as tabs for screen readers.
 - README no longer says the installer can be downloaded from the Releases page; none is published yet.
 
 ## [0.1.1] — Windows installer — 2026-12-22
