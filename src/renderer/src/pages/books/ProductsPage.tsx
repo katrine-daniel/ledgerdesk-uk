@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Download, Plus, Printer } from 'lucide-react'
 import { DataTable } from '../../components/DataTable'
-import { BeginnerNote, Badge, Confirm, Field, InfoTip, Modal, PageHeader } from '../../components/ui'
+import { BeginnerNote, Badge, Field, InfoTip, Modal, PageHeader } from '../../components/ui'
 import { useApp, useCan } from '../../state/app-state'
 import { downloadCsv } from '../../books/reports'
 import {
@@ -10,16 +10,14 @@ import {
   emptyProduct,
   lowStock,
   MOVE_LABEL,
-  postStockValuation,
   PRODUCT_TYPE_LABEL,
   saveProduct,
   setProductActive,
-  stockJournalNeeded,
   stockPosition,
   stockValuation
 } from '../../books/stock'
 import type { BooksData, Product } from '../../books/types'
-import { AccountSelect, ContactSelect, DateInput, Figure, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, today, ukDate, useBooks } from '../../books/ui'
+import { AccountSelect, ContactSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, today, ukDate, useBooks } from '../../books/ui'
 import { PrintArea } from './print'
 
 type Tab = 'list' | 'adjust' | 'movements' | 'valuation' | 'low'
@@ -260,32 +258,19 @@ function Movements({ data }: { data: BooksData }) {
 }
 
 function Valuation({ data }: { data: BooksData }) {
-  const { ctx } = useBooks()
-  const { run, company } = useApp()
-  const canWrite = useCan('write')
+  const { company } = useApp()
   const [asAt, setAsAt] = useState(today())
-  const [confirm, setConfirm] = useState(false)
   const v = stockValuation(data, asAt)
-  const j = stockJournalNeeded(data, asAt)
   return (
     <div className="space-y-3 p-3">
       <BeginnerNote title="Stock valuation (average cost)">
-        Stock is valued at <b>weighted average cost</b>: each time stock comes in, the average cost per unit is recalculated, and items going out are costed at that average. In the accounts, purchases are charged to cost of sales when bought; at the end of a period you <b>post the stock valuation</b> so that the 1000 Stock account shows what is left on the shelves, and cost of sales only includes what was actually sold.
+        Stock is valued at <b>weighted average cost</b>: each time stock comes in, the average cost per unit is recalculated, and items going out are costed at that average. In the accounts, purchases are charged to cost of sales when bought; at the end of a period the accountant posts this value as <b>closing stock</b> (Accountant Tools → Stock journal) so that 1000 Stock shows what is left on the shelves and cost of sales only includes what was actually sold.
       </BeginnerNote>
       <div className="flex items-center gap-2 text-[12.5px]">
         As at <DateInput value={asAt} onChange={setAsAt} className="w-40" />
         <span className="flex-1" />
         <button className="btn" onClick={() => downloadCsv(`stock-valuation-${asAt}.csv`, ['Code', 'Description', 'Quantity', 'Average cost', 'Value'], v.rows.map((r) => [r.product.code, r.product.description, r.quantity / 100, (r.averageCost / 100).toFixed(2), (r.value / 100).toFixed(2)]))}><Download size={13} /> Export CSV</button>
         <button className="btn" onClick={() => window.print()}><Printer size={13} /> Print</button>
-      </div>
-      <div className="grid grid-cols-3 gap-3">
-        <Figure label="Stock valuation" value={money(j.valuation)} />
-        <Figure label="1000 Stock account balance" value={money(j.ledger)} />
-        <Figure label="Adjustment needed" value={money(j.difference)} tone={j.difference ? 'red' : 'green'} />
-      </div>
-      <div className="flex items-center justify-end gap-2">
-        <span className="text-[12px] text-slate-600">Posts the difference between Stock (1000) and Opening and closing stock movement (5200), dated {ukDate(asAt)}.</span>
-        <button className="btn btn-primary" disabled={!canWrite || !j.difference} onClick={() => setConfirm(true)}>Post stock valuation</button>
       </div>
       <PrintArea>
         <div className="panel">
@@ -298,15 +283,6 @@ function Valuation({ data }: { data: BooksData }) {
           />
         </div>
       </PrintArea>
-      {confirm && (
-        <Confirm
-          title="Post stock valuation"
-          confirmLabel="Post"
-          message={`Post a stock journal of ${money(Math.abs(j.difference))} on ${ukDate(asAt)}? Stock (1000) will be ${j.difference > 0 ? 'increased' : 'reduced'} to ${money(j.valuation)}.`}
-          onConfirm={async () => { setConfirm(false); if (ctx) await run(() => postStockValuation(ctx, asAt).then(() => true), 'Stock valuation posted') }}
-          onCancel={() => setConfirm(false)}
-        />
-      )}
     </div>
   )
 }

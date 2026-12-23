@@ -45,7 +45,7 @@ export const TXN_LABELS: Record<Txn['type'], string> = {
   PREPAYMENT: 'Prepayment',
   YEAR_END: 'Year end',
   REVERSAL: 'Reversal',
-  STOCK_JOURNAL: 'Stock valuation',
+  STOCK_JOURNAL: 'Stock journal',
   OPENING_BALANCE: 'Opening balance',
   BAD_DEBT_RELIEF: 'VAT bad debt relief'
 }

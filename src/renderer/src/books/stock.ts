@@ -4,15 +4,17 @@
  * at the average at that moment, in the order movements are entered.
  *
  * As in Sage 50, stock movements do not post to the nominal ledger by themselves: purchases go to
- * the purchases account and sales to the sales account. "Post stock valuation" then moves the
- * difference between the stock valuation and the balance of 1000 Stock to 5200 (closing stock).
+ * the purchases account and sales to the sales account. At each period end the accountant posts a
+ * closing stock journal (Dr 1000 / Cr 5201), carried forward the next day as opening stock
+ * (Dr 5200 / Cr 1000), so cost of sales = opening stock + purchases − closing stock.
  */
 import { sumPence, type Pence } from '@shared/money'
 import { SYSTEM } from './defaults'
 import { accountBalance } from './reports'
 import { BooksError, changeBooks, newId, nextCounter, readBooks } from './store'
-import { assertOpen, audit, can, lineNet, mulDiv, post, requireAccount, sysCode, type BooksCtx } from './engine'
-import type { BooksData, Product, StockMove, StockMoveType } from './types'
+import { addDays, assertOpen, audit, can, lineNet, mulDiv, post, requireAccount, reverseInside, sysCode, type BooksCtx } from './engine'
+import { api } from '../lib/api'
+import type { BooksData, Product, StockMove, StockMoveType, Txn, TxnLine } from './types'
 
 export function emptyProduct(): Product {
   return {
@@ -210,36 +212,108 @@ export function lowStock(d: BooksData): { product: Product; quantity: number; sh
     .sort((a, b) => a.product.code.localeCompare(b.product.code))
 }
 
-/** Difference between the stock valuation and the 1000 Stock account, as at a date. */
-export function stockJournalNeeded(d: BooksData, asAt: string): { valuation: Pence; ledger: Pence; difference: Pence } {
-  const valuation = stockValuation(d, asAt).total
-  const ledger = accountBalance(d, sysCode(d, SYSTEM.stock), { to: asAt })
-  return { valuation, ledger, difference: valuation - ledger }
+/** A closing stock journal and the opening stock entry that reverses it on the next day. */
+export interface StockJournal {
+  closing: Txn
+  opening?: Txn
+  value: Pence
+}
+const CLOSING_REF = 'CLOSING STOCK'
+const OPENING_REF = 'OPENING STOCK'
+
+/** Closing stock journals still in force (not cancelled), newest first. */
+export function stockJournals(d: BooksData): StockJournal[] {
+  const stock = d.accounts.find((a) => a.system === SYSTEM.stock)?.code
+  return d.txns
+    .filter((t) => t.type === 'STOCK_JOURNAL' && t.reference === CLOSING_REF && !t.reversedById)
+    .map((closing) => ({
+      closing,
+      opening: d.txns.find((t) => t.type === 'STOCK_JOURNAL' && t.reference === OPENING_REF && t.sourceId === closing.sourceId),
+      value: closing.lines.filter((l) => l.accountCode === stock && l.description !== OPENING_RELEASE).reduce((s, l) => s + l.debit, 0)
+    }))
+    .sort((a, b) => b.closing.date.localeCompare(a.closing.date) || b.closing.number - a.closing.number)
 }
 
-/** Post the closing stock adjustment: Dr 1000 Stock / Cr 5200 when stock has gone up, the opposite when it has gone down. */
-export async function postStockValuation(ctx: BooksCtx, date: string): Promise<Pence> {
+/** The closing stock journal already posted for a date, if any. */
+export function stockJournalOn(d: BooksData, date: string): StockJournal | undefined {
+  return stockJournals(d).find((j) => j.closing.date === date)
+}
+
+const OPENING_RELEASE = 'Stock brought forward released to opening stock'
+
+/** What posting closing stock on a date would do: the suggested value and any older balance on 1000 Stock. */
+export function closingStockPreview(d: BooksData, date: string): { valuation: Pence; ledger: Pence; existing?: StockJournal } {
+  const existing = stockJournalOn(d, date)
+  const stock = sysCode(d, SYSTEM.stock)
+  let ledger = accountBalance(d, stock, { to: date })
+  // Leave out the journal already posted for the date: it would be cancelled if replaced.
+  if (existing) ledger -= existing.closing.lines.filter((l) => l.accountCode === stock).reduce((s, l) => s + l.debit - l.credit, 0)
+  return { valuation: stockValuation(d, date).total, ledger, existing }
+}
+
+/**
+ * Sage-style periodic stock. On the period end: Dr 1000 Stock / Cr 5201 Closing stock with the value
+ * counted. On the next day it is carried forward as opening stock: Dr 5200 Opening stock / Cr 1000
+ * Stock. Any balance already on 1000 (opening balances, older journals) is first released to 5200, so
+ * the stock account shows exactly the closing value. Replacing cancels the journal already posted
+ * for the date (both halves) with reversing entries.
+ */
+export async function postClosingStock(ctx: BooksCtx, input: { date: string; value: Pence; note?: string; replace?: boolean }): Promise<StockJournal> {
   can(ctx, 'write')
-  await assertOpen(ctx, date)
-  const diff = changeBooks(ctx.company.id, (d) => {
-    const { difference, valuation } = stockJournalNeeded(d, date)
-    if (!difference) throw new BooksError('The stock account already agrees with the stock valuation. Nothing to post.')
+  if (!Number.isInteger(input.value) || input.value < 0) throw new BooksError('Enter the closing stock value (zero or more)')
+  const note = (input.note ?? '').trim()
+  const reverseOn = addDays(input.date, 1)
+  const d0 = readBooks(ctx.company.id)
+  const valuation = stockValuation(d0, input.date).total
+  if (input.value !== valuation && !note) throw new BooksError(`The value differs from the stock valuation (${(valuation / 100).toFixed(2)}). Add a note explaining why, e.g. "Stock take 31/03 found damaged chairs".`)
+  if (stockJournalOn(d0, input.date) && !input.replace) throw new BooksError(`A closing stock journal already exists for ${input.date}. Tick "Replace it" to cancel the old one and post this value instead.`)
+  // The opening stock entry needs an open period the day after; create the next year if there is none.
+  const years = await api('company:financialYears', { companyId: ctx.company.id })
+  if (!years.some((y) => y.startDate <= reverseOn && y.endDate >= reverseOn) && years.some((y) => y.endDate === input.date)) await api('company:addFinancialYear', { companyId: ctx.company.id })
+  await assertOpen(ctx, input.date, reverseOn)
+  const journal = changeBooks(ctx.company.id, (d) => {
+    const old = stockJournalOn(d, input.date)
+    if (old) {
+      reverseInside(d, ctx, old.closing, old.closing.date)
+      if (old.opening && !old.opening.reversedById) reverseInside(d, ctx, old.opening, old.opening.date)
+    }
     const stock = sysCode(d, SYSTEM.stock)
-    const movement = sysCode(d, SYSTEM.stockMovement)
-    post(d, ctx, {
-      type: 'STOCK_JOURNAL',
-      date,
-      reference: `STOCK ${date}`,
-      description: `Stock valuation ${(valuation / 100).toFixed(2)} at ${date}`,
-      lines: [
-        { accountCode: stock, debit: difference > 0 ? difference : 0, credit: difference < 0 ? -difference : 0 },
-        { accountCode: movement, debit: difference < 0 ? -difference : 0, credit: difference > 0 ? difference : 0 }
-      ]
-    })
-    return difference
+    const opening = sysCode(d, SYSTEM.stockMovement)
+    const closingAcc = sysCode(d, SYSTEM.closingStock)
+    const brought = accountBalance(d, stock, { to: input.date })
+    const sourceId = newId()
+    const lines: TxnLine[] = []
+    if (brought) {
+      lines.push({ accountCode: opening, debit: brought > 0 ? brought : 0, credit: brought < 0 ? -brought : 0, description: OPENING_RELEASE })
+      lines.push({ accountCode: stock, debit: brought < 0 ? -brought : 0, credit: brought > 0 ? brought : 0, description: OPENING_RELEASE })
+    }
+    lines.push({ accountCode: stock, debit: input.value, credit: 0, description: 'Closing stock' })
+    lines.push({ accountCode: closingAcc, debit: 0, credit: input.value, description: 'Closing stock' })
+    if (!lines.some((l) => l.debit || l.credit)) throw new BooksError('Nothing to post: the closing stock value is zero and the stock account is already clear')
+    const closing = post(d, ctx, { type: 'STOCK_JOURNAL', date: input.date, reference: CLOSING_REF, description: `Closing stock at ${ukDateShort(input.date)}${note ? ` – ${note}` : ''}`, lines, sourceId })
+    const openingTxn = input.value
+      ? post(d, ctx, {
+          type: 'STOCK_JOURNAL',
+          date: reverseOn,
+          reference: OPENING_REF,
+          description: `Opening stock brought forward from ${ukDateShort(input.date)}`,
+          lines: [
+            { accountCode: opening, debit: input.value, credit: 0, description: 'Opening stock' },
+            { accountCode: stock, debit: 0, credit: input.value, description: 'Opening stock' }
+          ],
+          sourceId
+        })
+      : undefined
+    return { closing, opening: openingTxn, value: input.value }
   })
-  await audit(ctx, 'POST', 'Stock', `Posted stock valuation adjustment of ${(diff / 100).toFixed(2)} on ${date}`)
-  return diff
+  const pounds = (input.value / 100).toFixed(2)
+  await audit(ctx, 'POST', 'Stock journal', `${input.replace ? 'Replaced' : 'Posted'} closing stock of ${pounds} on ${input.date} (Dr 1000 / Cr 5201)${journal.opening ? `, carried forward as opening stock on ${reverseOn} (Dr 5200 / Cr 1000)` : ''}${input.value !== valuation ? `; valuation was ${(valuation / 100).toFixed(2)}, note: ${note}` : ''}`, journal.closing.id)
+  return journal
+}
+
+function ukDateShort(iso: string): string {
+  const [y, m, dd] = iso.split('-')
+  return `${dd}/${m}/${y}`
 }
 
 /** Product quantity in stock now (hundredths); null for non-stock products. */

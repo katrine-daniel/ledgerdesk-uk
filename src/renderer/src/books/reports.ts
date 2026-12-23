@@ -77,6 +77,10 @@ export function profitAndLoss(d: BooksData, from: string, to: string, department
   const b = allBalances(d, { from, to }, (t) => t.type === 'YEAR_END', department)
   const sales = section(d, 'Sales', ['SALES'], b, -1)
   const costOfSales = section(d, 'Cost of sales', ['COST_OF_SALES'], b, 1)
+  // Show cost of sales as opening stock + purchases (and other costs) − closing stock.
+  const sys = (code: string) => d.accounts.find((a) => a.code === code)?.system
+  const rank = (code: string) => (sys(code) === 'STOCK_MOVEMENT' ? 0 : sys(code) === 'CLOSING_STOCK' ? 2 : 1)
+  costOfSales.rows.sort((x, y) => rank(x.code) - rank(y.code) || x.code.localeCompare(y.code))
   const otherIncome = section(d, 'Other income', ['OTHER_INCOME'], b, -1)
   const overheads = section(d, 'Overheads', ['OVERHEAD'], b, 1)
   const grossProfit = sales.total - costOfSales.total
@@ -194,14 +198,14 @@ export function contactStatement(d: BooksData, contactId: string, from: string, 
   return { opening, rows, closing: balance }
 }
 
-export function budgetVsActual(d: BooksData, from: string, to: string) {
+export function budgetVsActual(d: BooksData, from: string, to: string, department?: string) {
   const months: string[] = []
   for (let m = from.slice(0, 7); m <= to.slice(0, 7); ) {
     months.push(m)
     const [y, mm] = m.split('-').map(Number)
     m = mm === 12 ? `${y + 1}-01` : `${y}-${String(mm + 1).padStart(2, '0')}`
   }
-  const b = allBalances(d, { from, to }, (t) => t.type === 'YEAR_END')
+  const b = allBalances(d, { from, to }, (t) => t.type === 'YEAR_END', department)
   return d.accounts
     .filter((a) => a.type === 'INCOME' || a.type === 'EXPENSE')
     .map((a) => {

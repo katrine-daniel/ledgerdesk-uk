@@ -265,5 +265,20 @@ export const GLOSSARY: Record<string, HelpTopic> = {
   exchangeGainLoss: {
     term: 'Exchange gain or loss',
     what: 'The difference in pounds when a foreign invoice or bill is paid at a different exchange rate from the one it was booked at. Receiving more pounds than booked, or paying fewer, is a gain; the opposite is a loss. It is shown in the profit and loss account.'
+  },
+  closingStock: {
+    term: 'Closing stock',
+    what: 'The value of goods still held at the end of a period, found by a stock take or the stock valuation. It is posted Dr 1000 Stock / Cr 5201 Closing stock, so it shows as an asset on the balance sheet and reduces cost of sales.',
+    example: 'Bought £10,000 of chairs, £3,000 still in the warehouse at 31/03: closing stock £3,000, so only £7,000 is cost of sales.'
+  },
+  openingStock: {
+    term: 'Opening stock',
+    what: 'The closing stock of the previous period carried forward. On the first day of the new period it is moved out of 1000 Stock into 5200 Opening stock (Dr 5200 / Cr 1000), because those goods will be sold, and so become a cost, during the new period.'
+  },
+  periodicStock: {
+    term: 'Periodic stock',
+    what: 'A way of accounting for stock where purchases are charged to cost of sales when bought and the stock figure is only updated at period ends by a closing stock journal. It is how Sage 50 and most small-business systems work.',
+    why: 'Cost of sales = opening stock + purchases − closing stock, which is the cost of the goods actually sold.',
+    example: 'Opening stock £2,000 + purchases £10,000 − closing stock £3,000 = cost of sales £9,000.'
   }
 }

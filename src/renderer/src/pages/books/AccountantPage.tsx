@@ -4,12 +4,13 @@ import type { Pence } from '@shared/money'
 import { BeginnerNote, Badge, Confirm, Field, PageHeader } from '../../components/ui'
 import { useApp, useCan } from '../../state/app-state'
 import { api } from '../../lib/api'
-import { addDays, postAdjustment, runYearEnd, setBudget } from '../../books/engine'
+import { addDays, monthEnd, postAdjustment, runYearEnd, setBudget } from '../../books/engine'
 import { profitAndLoss } from '../../books/reports'
 import type { BooksData } from '../../books/types'
+import { StockJournalNote, StockJournalPanel } from './StockJournalPanel'
 import { AccountSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, money, today, ukDate, useBooks } from '../../books/ui'
 
-type Tab = 'adjust' | 'budgets' | 'yearend'
+type Tab = 'adjust' | 'stock' | 'budgets' | 'yearend'
 
 export function AccountantPage() {
   const { data, ctx } = useBooks()
@@ -18,14 +19,27 @@ export function AccountantPage() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Accountant Tools" subtitle="Accruals, prepayments, budgets and year end" />
-      <SubTabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'adjust', label: 'Accruals & prepayments' }, { id: 'budgets', label: 'Budgets' }, { id: 'yearend', label: 'Year end' }]} />
+      <SubTabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'adjust', label: 'Accruals & prepayments' }, { id: 'stock', label: 'Stock journal' }, { id: 'budgets', label: 'Budgets' }, { id: 'yearend', label: 'Year end' }]} />
       <div className="min-h-0 flex-1 overflow-auto">
         {tab === 'adjust' && <Adjustments data={data} />}
+        {tab === 'stock' && (
+          <div className="space-y-3 p-3">
+            <StockJournalNote />
+            <StockJournalPanel data={data} defaultDate={lastMonthEnd()} />
+          </div>
+        )}
         {tab === 'budgets' && <Budgets data={data} />}
         {tab === 'yearend' && <YearEnd data={data} />}
       </div>
     </div>
   )
+}
+
+/** The last day of the previous month (or of this month on its last day). */
+function lastMonthEnd(): string {
+  const t = today()
+  const end = monthEnd(t.slice(0, 7))
+  return t === end ? end : addDays(`${t.slice(0, 7)}-01`, -1)
 }
 
 function Adjustments({ data }: { data: BooksData }) {
@@ -133,10 +147,11 @@ function YearEnd({ data }: { data: BooksData }) {
     void load()
   }, [company?.id, data.txns.length])
   const closed = (y: FinancialYearView) => data.txns.some((t) => t.type === 'YEAR_END' && t.date === y.endDate && !t.reversedById)
+  const nextToClose = years.filter((y) => !closed(y)).sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
   return (
     <div className="space-y-3 p-3">
       <BeginnerNote title="Year end">
-        At the end of a financial year, after all adjustments (accruals, prepayments, depreciation) are posted, close the year. LedgerDesk posts a journal on the last day that moves the year's profit or loss to 3100 Retained earnings, so income and expense accounts start the new year at zero, then locks all the year's periods. The Profit and Loss report for the closed year still shows its figures.
+        At the end of a financial year, after all adjustments (accruals, prepayments, depreciation and the closing stock journal) are posted, close the year. LedgerDesk posts a journal on the last day that moves the year's profit or loss to 3100 Retained earnings, so income and expense accounts start the new year at zero, then locks all the year's periods. The Profit and Loss report for the closed year still shows its figures.
       </BeginnerNote>
       <div className="panel">
         <ReportTable
@@ -152,6 +167,12 @@ function YearEnd({ data }: { data: BooksData }) {
           ])}
         />
       </div>
+      {nextToClose && data.products.some((p) => p.type === 'STOCK') && (
+        <div className="panel p-3">
+          <div className="mb-2 text-[13px] font-semibold">Before closing {nextToClose.label}: post closing stock at {ukDate(nextToClose.endDate)}</div>
+          <StockJournalPanel data={data} defaultDate={nextToClose.endDate} showHistory={false} />
+        </div>
+      )}
       {target && ctx && (
         <Confirm
           title={`Close ${target.label}`}

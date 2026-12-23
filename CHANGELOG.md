@@ -5,6 +5,14 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
 ## [Unreleased]
 
 ### Added
+- Closing stock journal (Sage-style periodic stock): Accountant Tools → Stock journal, and a step on
+  the Year end tab. Posts Dr 1000 Stock / Cr 5201 Closing stock at a period end, using the Products
+  stock valuation (or an overridden value with a note), and carries it forward the next day as
+  opening stock (Dr 5200 Opening stock / Cr 1000 Stock). Warns, and offers to replace, when a journal
+  already exists for the date; respects locked periods; recorded in the Audit Trail. The Profit and
+  Loss shows cost of sales as opening stock + purchases − closing stock. New account 5201 Closing
+  stock; 5200 is now Opening stock. Sample data includes a closing stock journal. This replaces the
+  older "Post stock valuation" difference journal on the Products screen.
 - Products module: products and services with prices, VAT code and nominal accounts; stock items
   with quantities, re-order levels, stock adjustments (with a reason), stock movements, stock
   valuation at weighted average cost, low stock report and a "Post stock valuation" journal

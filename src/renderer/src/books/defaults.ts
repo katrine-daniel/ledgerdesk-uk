@@ -24,6 +24,7 @@ export const SYSTEM = {
   disposal: 'DISPOSAL',
   stock: 'STOCK',
   stockMovement: 'STOCK_MOVEMENT',
+  closingStock: 'CLOSING_STOCK',
   fxGainLoss: 'FX_GAIN_LOSS'
 } as const
 
@@ -61,7 +62,8 @@ export function defaultAccounts(): Account[] {
     a('4200', 'Bank interest received', 'INCOME', 'OTHER_INCOME'),
     a('5000', 'Purchases – goods for resale', 'EXPENSE', 'COST_OF_SALES'),
     a('5100', 'Carriage and delivery', 'EXPENSE', 'COST_OF_SALES'),
-    a('5200', 'Opening and closing stock movement', 'EXPENSE', 'COST_OF_SALES', SYSTEM.stockMovement),
+    a('5200', 'Opening stock', 'EXPENSE', 'COST_OF_SALES', SYSTEM.stockMovement),
+    a('5201', 'Closing stock', 'EXPENSE', 'COST_OF_SALES', SYSTEM.closingStock),
     a('6000', 'Gross wages and salaries', 'EXPENSE', 'OVERHEAD', SYSTEM.grossWages),
     a('6010', "Employer's National Insurance", 'EXPENSE', 'OVERHEAD', SYSTEM.employerNi),
     a('6020', "Employer's pension contributions", 'EXPENSE', 'OVERHEAD', SYSTEM.employerPension),
@@ -141,6 +143,9 @@ export function normaliseBooks(saved: Partial<BooksData>): BooksData {
     if (!existing) d.accounts.push(def)
     else if (def.system && !existing.system && !d.accounts.some((x) => x.system === def.system)) existing.system = def.system
   }
+  // 5200 was one "movement" account before opening and closing stock were split (5200 / 5201).
+  const s5200 = d.accounts.find((x) => x.code === '5200' && x.system === SYSTEM.stockMovement)
+  if (s5200 && s5200.name === 'Opening and closing stock movement') s5200.name = 'Opening stock'
   d.accounts.sort((x, y) => x.code.localeCompare(y.code))
   for (const def of defaultVatCodes()) if (!d.vatCodes.some((v) => v.code === def.code)) d.vatCodes.push(def)
   return d

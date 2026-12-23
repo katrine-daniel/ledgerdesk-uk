@@ -4,8 +4,8 @@
  * months, so reports and screens have something to show. Every entry is posted through the normal
  * engine (double entry, VAT, stock, period locks and the Audit Trail), exactly as if typed in.
  */
-import { bankEntry, createItem, emptyContact, saveContact, type BooksCtx } from './engine'
-import { adjustStock, emptyProduct, saveProduct } from './stock'
+import { addDays, bankEntry, createItem, emptyContact, saveContact, type BooksCtx } from './engine'
+import { adjustStock, emptyProduct, postClosingStock, saveProduct, stockValuation } from './stock'
 import { BooksError, readBooks } from './store'
 import type { Contact, Product } from './types'
 
@@ -123,6 +123,12 @@ export async function loadSampleData(ctx: BooksCtx, today: string): Promise<numb
       await pay(power, on(m, 22), b3)
       await pay(van, on(m, 27), b4)
     }
+  }
+  // An example closing stock journal at the last complete month end (carried forward the next day).
+  const lastEnd = addDays(months[months.length - 1], -1)
+  if (lastEnd >= first) {
+    await postClosingStock(ctx, { date: lastEnd, value: stockValuation(readBooks(ctx.company.id), lastEnd).total, note: '' })
+    posted++
   }
   return posted
 }
