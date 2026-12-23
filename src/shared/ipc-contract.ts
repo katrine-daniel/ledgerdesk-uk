@@ -133,6 +133,22 @@ export interface UserView {
   role: (typeof USER_ROLES)[number]
 }
 
+/** A user as the Users screen and the switch-user menu see it (the PIN itself is never sent back). */
+export interface UserAdminView extends UserView {
+  active: boolean
+  hasPin: boolean
+}
+
+export const userSaveSchema = z.object({
+  id: id.optional(),
+  username: z.string().trim().toLowerCase().min(1, 'Enter a username').max(30),
+  displayName: z.string().trim().min(1, 'Enter the name to show').max(80),
+  role: z.enum(USER_ROLES),
+  /** A new 4–6 digit PIN; null removes the PIN; leave out to keep the current one. */
+  pin: z.string().regex(/^\d{4,6}$/, 'The PIN must be 4 to 6 digits').nullable().optional()
+})
+export type UserSaveInput = z.infer<typeof userSaveSchema>
+
 export interface AppSettingsView {
   beginnerMode: boolean
   activeCompanyId: string | null
@@ -151,8 +167,11 @@ export const ipcContract = {
   'app:info': { input: z.void(), output: null as unknown as AppInfo },
   'settings:get': { input: z.void(), output: null as unknown as AppSettingsView },
   'settings:setBeginnerMode': { input: z.object({ enabled: z.boolean() }), output: null as unknown as AppSettingsView },
-  'users:list': { input: z.void(), output: null as unknown as UserView[] },
-  'users:switch': { input: z.object({ userId: id }), output: null as unknown as AppSettingsView },
+  'users:list': { input: z.void(), output: null as unknown as UserAdminView[] },
+  'users:listAll': { input: z.void(), output: null as unknown as UserAdminView[] },
+  'users:save': { input: userSaveSchema, output: null as unknown as UserAdminView },
+  'users:setActive': { input: z.object({ userId: id, active: z.boolean() }), output: null as unknown as UserAdminView },
+  'users:switch': { input: z.object({ userId: id, pin: z.string().max(6).optional() }), output: null as unknown as AppSettingsView },
   'company:list': { input: z.object({ includeArchived: z.boolean().default(false) }), output: null as unknown as CompanySummary[] },
   'company:get': { input: z.object({ id }), output: null as unknown as CompanyDetail },
   'company:create': { input: companyInputSchema, output: null as unknown as CompanyDetail },

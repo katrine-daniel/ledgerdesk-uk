@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Building2, ChevronDown, GraduationCap, Lock, Plus, Search, UserCircle2, X, CheckCircle2, AlertTriangle, Info as InfoIcon } from 'lucide-react'
+import { Building2, ChevronDown, GraduationCap, KeyRound, Lock, Plus, Search, UserCircle2, UserCog, X, CheckCircle2, AlertTriangle, Info as InfoIcon } from 'lucide-react'
 import { api } from '../lib/api'
 import { MODULES, moduleById, type PageId } from '../lib/modules'
 import { useApp } from '../state/app-state'
 import { Logo } from './Logo'
-import { Tip } from './ui'
+import { Modal, Tip } from './ui'
+import { roleCan, ROLE_LABEL } from '@shared/roles'
 
 export function TopBar({ onNewCompany }: { onNewCompany: () => void }) {
   const { settings, companies, company, refresh, run, openTab } = useApp()
@@ -12,9 +13,10 @@ export function TopBar({ onNewCompany }: { onNewCompany: () => void }) {
   const [userOpen, setUserOpen] = useState(false)
   const [users, setUsers] = useState<Awaited<ReturnType<typeof api<'users:list'>>>>([])
 
-  useEffect(() => {
-    void api('users:list').then(setUsers).catch(() => undefined)
-  }, [])
+  const [pinFor, setPinFor] = useState<{ id: string; name: string } | null>(null)
+  const [pin, setPin] = useState('')
+  const loadUsers = () => void api('users:list').then(setUsers).catch(() => undefined)
+  useEffect(loadUsers, [settings?.currentUser.id])
 
   const switchCompany = async (id: string) => {
     setOpen(false)
@@ -24,10 +26,17 @@ export function TopBar({ onNewCompany }: { onNewCompany: () => void }) {
     if (!settings) return
     if (await run(() => api('settings:setBeginnerMode', { enabled: !settings.beginnerMode }))) await refresh()
   }
-  const switchUser = async (userId: string) => {
+  const switchUser = async (userId: string, withPin?: string) => {
     setUserOpen(false)
-    const r = await run(() => api('users:switch', { userId }))
+    const target = users.find((u) => u.id === userId)
+    if (target?.hasPin && withPin === undefined && userId !== settings?.currentUser.id) {
+      setPin('')
+      setPinFor({ id: userId, name: target.displayName })
+      return
+    }
+    const r = await run(() => api('users:switch', { userId, pin: withPin }), target ? `You are now ${target.displayName}` : undefined)
     if (r) {
+      setPinFor(null)
       await refresh()
     }
   }
@@ -67,7 +76,7 @@ export function TopBar({ onNewCompany }: { onNewCompany: () => void }) {
                 </button>
               ))}
               <div className="my-1 border-t border-slate-200" />
-              <button className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent-50" onClick={() => { setOpen(false); onNewCompany() }}>
+              <button className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent-50 disabled:text-slate-400 disabled:hover:bg-white" disabled={!roleCan(settings?.currentUser.role, 'manage')} title={roleCan(settings?.currentUser.role, 'manage') ? undefined : 'Only an Administrator or Accountant can create companies'} onClick={() => { setOpen(false); onNewCompany() }}>
                 <Plus size={13} /> New company…
               </button>
               <button className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent-50" onClick={() => { setOpen(false); openTab('companies', 'Manage Companies') }}>
@@ -91,8 +100,8 @@ export function TopBar({ onNewCompany }: { onNewCompany: () => void }) {
           </button>
         </Tip>
         <div className="relative">
-          <Tip text="Demo user you are acting as. Roles control what you may change. There are no passwords in this training app.">
-            <button className="flex h-7 items-center gap-1.5 text-[12px] hover:text-white" onClick={() => setUserOpen((o) => !o)}>
+          <Tip text="The user you are acting as. Their role controls what you may change, and every posting is recorded against them in the Audit Trail. Users can have a simple PIN; this training app has no passwords.">
+            <button className="flex h-7 items-center gap-1.5 text-[12px] hover:text-white" onClick={() => { if (!userOpen) loadUsers(); setUserOpen((o) => !o) }}>
               <UserCircle2 size={16} />
               {settings?.currentUser.displayName}
               <ChevronDown size={12} />
@@ -102,24 +111,55 @@ export function TopBar({ onNewCompany }: { onNewCompany: () => void }) {
             <>
               <div className="fixed inset-0 z-40" onClick={() => setUserOpen(false)} />
               <div className="absolute top-8 right-0 z-50 w-72 border border-slate-300 bg-white py-1 text-slate-800 shadow-xl">
-                <div className="px-3 py-1 text-[11px] font-semibold text-slate-500 uppercase">Switch demo user</div>
+                <div className="px-3 py-1 text-[11px] font-semibold text-slate-500 uppercase">Switch user</div>
                 {users.map((u) => (
                   <button key={u.id} className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent-50" onClick={() => switchUser(u.id)}>
-                    <span className="flex-1">{u.displayName}</span>
+                    <span className="flex-1">
+                      {u.displayName}
+                      <span className="block text-[11px] text-slate-500">{ROLE_LABEL[u.role]}{u.hasPin ? ' · PIN' : ''}</span>
+                    </span>
+                    {u.hasPin && u.id !== settings?.currentUser.id && <KeyRound size={12} className="text-slate-400" />}
                     {u.id === settings?.currentUser.id && <CheckCircle2 size={13} className="text-emerald-600" />}
                   </button>
                 ))}
+                {roleCan(settings?.currentUser.role, 'admin') && (
+                  <>
+                    <div className="my-1 border-t border-slate-200" />
+                    <button className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent-50" onClick={() => { setUserOpen(false); openTab('users', 'Users & Access') }}>
+                      <UserCog size={13} /> Manage users…
+                    </button>
+                  </>
+                )}
               </div>
             </>
           )}
         </div>
       </div>
+      {pinFor && (
+        <Modal
+          title={`Switch to ${pinFor.name}`}
+          width={340}
+          onClose={() => setPinFor(null)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setPinFor(null)}>Cancel</button>
+              <button className="btn btn-primary" disabled={!/^\d{4,6}$/.test(pin)} onClick={() => switchUser(pinFor.id, pin)}>Switch user</button>
+            </>
+          }
+        >
+          <form className="space-y-2 p-3 text-[12.5px] text-slate-800" onSubmit={(e) => { e.preventDefault(); if (/^\d{4,6}$/.test(pin)) void switchUser(pinFor.id, pin) }}>
+            <p>{pinFor.name} has a PIN. Enter it to switch user.</p>
+            <input className="input w-32 tracking-widest" type="password" inputMode="numeric" autoComplete="off" maxLength={6} autoFocus value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} aria-label="PIN" />
+          </form>
+        </Modal>
+      )}
     </header>
   )
 }
 
 function QuickSearch() {
-  const { openTab } = useApp()
+  const { openTab, settings } = useApp()
+  const role = settings?.currentUser.role
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [index, setIndex] = useState(0)
@@ -139,8 +179,8 @@ function QuickSearch() {
 
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
-    return MODULES.filter((m) => !s || m.label.toLowerCase().includes(s) || m.purpose.toLowerCase().includes(s)).slice(0, 8)
-  }, [q])
+    return MODULES.filter((m) => (!m.requires || roleCan(role, m.requires)) && (!s || m.label.toLowerCase().includes(s) || m.purpose.toLowerCase().includes(s))).slice(0, 8)
+  }, [q, role])
 
   const go = (id: PageId) => {
     openTab(id, moduleById(id).label)
@@ -194,7 +234,8 @@ function QuickSearch() {
 }
 
 export function Sidebar() {
-  const { tabs, activeTab, openTab } = useApp()
+  const { tabs, activeTab, openTab, settings } = useApp()
+  const role = settings?.currentUser.role
   const current = tabs.find((t) => t.key === activeTab)?.page
   const groups: ('Company' | 'Ledgers' | 'Tools')[] = ['Company', 'Ledgers', 'Tools']
   return (
@@ -202,7 +243,7 @@ export function Sidebar() {
       {groups.map((g) => (
         <div key={g} className="mb-1">
           <div className="px-3 pt-2 pb-1 text-[10.5px] font-semibold tracking-wider text-slate-500 uppercase">{g}</div>
-          {MODULES.filter((m) => m.group === g).map((m) => (
+          {MODULES.filter((m) => m.group === g && (!m.requires || roleCan(role, m.requires))).map((m) => (
             <Tip key={m.id} side="right" text={m.available ? `${m.purpose}${m.shortcut ? ` (${m.shortcut})` : ''}` : `${m.purpose} Arrives in ${m.release}.`}>
               <button
                 onClick={() => openTab(m.id, m.label)}

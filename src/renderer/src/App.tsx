@@ -25,6 +25,7 @@ import { ProductsPage } from './pages/books/ProductsPage'
 import { OrdersPage } from './pages/books/OrdersPage'
 import { RecurringPage } from './pages/books/RecurringPage'
 import { DataToolsPage } from './pages/books/DataToolsPage'
+import { UsersPage } from './pages/UsersPage'
 import { InvoiceLayoutPage } from './pages/books/InvoiceLayoutPage'
 import { CurrenciesPage } from './pages/books/CurrenciesPage'
 import { OpeningBalancesPage } from './pages/books/OpeningBalancesPage'
@@ -80,6 +81,7 @@ function Workspace() {
       case 'companies': return <CompaniesPage onNewCompany={() => setNewCompany(true)} />
       case 'audit': return <AuditPage />
       case 'settings': return <SettingsPage />
+      case 'users': return <UsersPage />
       case 'help': return <HelpPage />
       case 'nominal': return <NominalPage />
       case 'customers': return <ContactsPage kind="CUSTOMER" />

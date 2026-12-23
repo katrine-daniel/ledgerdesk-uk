@@ -150,7 +150,32 @@ describe('roles and IPC safety', () => {
 
     await app.call('users:switch', { userId: byRole('BOOKKEEPER') })
     await expect(app.call('company:setPeriodLock', { periodId: fy.periods[0].id, locked: true })).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await app.call('company:update', { id: c.id, data: { ...validCompany, town: 'Bolton' } })
+    // Bookkeepers work in the ledgers but cannot change company settings.
+    await expect(app.call('company:update', { id: c.id, data: { ...validCompany, town: 'Bolton' } })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(app.call('users:listAll')).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
+  it('lets only an Administrator manage users, with PINs and an audit trail', async () => {
+    const users = await app.call('users:list')
+    const admin = users.find((u: any) => u.role === 'ADMINISTRATOR')
+    expect(admin.displayName).toBe('Alex Morgan (Administrator)')
+    const sam = await app.call('users:save', { username: 'Sam.Jones', displayName: 'Sam Jones', role: 'BOOKKEEPER', pin: '2468' })
+    expect(sam).toMatchObject({ username: 'sam.jones', role: 'BOOKKEEPER', active: true, hasPin: true })
+    await expect(app.call('users:save', { username: 'sam.jones', displayName: 'Other', role: 'READ_ONLY' })).rejects.toMatchObject({ code: 'VALIDATION' })
+    await expect(app.call('users:switch', { userId: sam.id })).rejects.toThrow(/PIN/)
+    await expect(app.call('users:switch', { userId: sam.id, pin: '1111' })).rejects.toThrow(/not correct/)
+    await app.call('users:switch', { userId: sam.id, pin: '2468' })
+    expect((await app.call('settings:get')).currentUser.displayName).toBe('Sam Jones')
+    await expect(app.call('users:save', { id: sam.id, username: 'sam.jones', displayName: 'Sam', role: 'ADMINISTRATOR' })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await app.call('users:switch', { userId: admin.id })
+    // Cannot deactivate yourself or leave no Administrator.
+    await expect(app.call('users:setActive', { userId: admin.id, active: false })).rejects.toThrow(/signed in as/)
+    await expect(app.call('users:save', { id: admin.id, username: 'admin', displayName: 'Alex', role: 'BOOKKEEPER' })).rejects.toThrow(/Administrator/)
+    await app.call('users:setActive', { userId: sam.id, active: false })
+    expect((await app.call('users:list')).some((u: any) => u.id === sam.id)).toBe(false)
+    expect((await app.call('users:listAll')).find((u: any) => u.id === sam.id).active).toBe(false)
+    const audit = await app.call('audit:list', { limit: 50 })
+    expect(audit.map((a: any) => a.summary)).toEqual(expect.arrayContaining([expect.stringMatching(/Added user Sam Jones/), expect.stringMatching(/Deactivated user Sam Jones/), expect.stringMatching(/switched user to Sam Jones/)]))
   })
 
   it('rejects unknown channels and malformed payloads', async () => {

@@ -31,6 +31,7 @@ import { calculatePayslip, taxMonthStart, taxPeriodFor, type PayAdjustment } fro
 import { computeVatReturn, accountBalance } from './reports'
 import { averageCost, moveStockInside, reverseStockForSource } from './stock'
 import { requireDepartment } from './departments'
+import { roleCan } from '@shared/roles'
 
 export interface BooksCtx {
   company: CompanyDetail
@@ -86,9 +87,7 @@ export function monthEnd(month: string): string {
 }
 
 export function can(ctx: BooksCtx, permission: 'write' | 'manage'): void {
-  const role = ctx.user.role
-  const ok = permission === 'write' ? role !== 'READ_ONLY' : role === 'ADMINISTRATOR' || role === 'ACCOUNTANT'
-  if (!ok) {
+  if (!roleCan(ctx.user.role, permission)) {
     throw new BooksError(
       permission === 'write'
         ? `${ctx.user.displayName} has read-only access. Switch user (top right) to enter transactions.`

@@ -15,7 +15,7 @@ const SCHEMES = { STANDARD: 'Standard (invoice) accounting', CASH: 'Cash account
 
 export function CompanyDetailsPage() {
   const { company, refresh } = useApp()
-  const canWrite = useCan('write')
+  const canWrite = useCan('manage')
   const [editing, setEditing] = useState(false)
   if (!company) return <NoCompany />
 
@@ -48,7 +48,7 @@ export function CompanyDetailsPage() {
         info="company"
         subtitle={<span className="flex items-center gap-2">{company.name} {company.isTraining && <Badge tone="purple">TRAINING</Badge>}</span>}
         actions={
-          <Tip text={canWrite ? 'Change the company name, address, contact or VAT details.' : 'Your user role is read-only.'}>
+          <Tip text={canWrite ? 'Change the company name, address, contact or VAT details.' : 'Only an Administrator or Accountant can change company details.'}>
             <button className="btn btn-primary" disabled={!canWrite} onClick={() => setEditing(true)}><Pencil size={13} /> Edit details</button>
           </Tip>
         }

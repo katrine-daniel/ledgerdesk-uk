@@ -91,8 +91,9 @@ export const GLOSSARY: Record<string, HelpTopic> = {
   },
   userRole: {
     term: 'User role',
-    what: 'Controls what a user may do. Administrators and Accountants can set up companies and lock periods; Bookkeepers can enter and edit records; Read-only users can only view.',
-    example: 'These are demo users for practising permissions. There are no passwords.'
+    what: 'Controls what a user may do. Administrators can do everything, including managing users. Accountants can do everything except manage users. Bookkeepers can work in all the ledgers and bank but cannot change settings, lock periods, run the year end or manage users. Read-only users can only view screens and run reports.',
+    why: 'Giving each person only the access they need (segregation of duties) reduces mistakes and fraud, and the Audit Trail shows who posted each entry.',
+    example: 'Switch user from the menu at the top right. Users can have an optional PIN; this training app has no passwords.'
   },
   nominalCode: {
     term: 'Nominal code',
@@ -280,5 +281,10 @@ export const GLOSSARY: Record<string, HelpTopic> = {
     what: 'A way of accounting for stock where purchases are charged to cost of sales when bought and the stock figure is only updated at period ends by a closing stock journal. It is how Sage 50 and most small-business systems work.',
     why: 'Cost of sales = opening stock + purchases − closing stock, which is the cost of the goods actually sold.',
     example: 'Opening stock £2,000 + purchases £10,000 − closing stock £3,000 = cost of sales £9,000.'
+  },
+  segregationOfDuties: {
+    term: 'Segregation of duties',
+    what: 'Splitting work so that no single person controls a whole process, for example one person enters supplier bills and another approves payments or locks the period.',
+    why: 'It makes errors and fraud much harder, which is why accounting systems give users different roles.'
   }
 }

@@ -19,8 +19,11 @@ import {
   type IpcResult,
   type LedgerDeskApi,
   type PeriodView,
-  type UserView
+  type UserView,
+  type UserAdminView,
+  type UserSaveInput
 } from '@shared/ipc-contract'
+import { checkUserChange, roleCan, ROLE_LABEL, type Permission, type UserRecord } from '@shared/roles'
 import { financialYearFor, parseIso, toIso, todayIso, type FinancialYearPlan } from '@shared/dates'
 import { normalisePostcode, normaliseVatNumber } from '@shared/uk-validation'
 
@@ -93,7 +96,19 @@ interface AuditRow extends AuditEntry {
   seq: number
 }
 
+interface UserRow {
+  id: string
+  username: string
+  displayName: string
+  role: UserView['role']
+  active: boolean
+  /** Training app: optional PIN, kept as a salted SHA-256 hash. */
+  pinHash?: string
+  createdAt: string
+}
+
 interface Store {
+  users: UserRow[]
   companies: CompanyRow[]
   years: YearRow[]
   periods: PeriodRow[]
@@ -109,22 +124,21 @@ const DEMO_USERS: UserView[] = [
   { id: 'user-readonly', username: 'readonly', displayName: 'Jordan Lee (Read-only)', role: 'READ_ONLY' }
 ]
 
-type Permission = 'read' | 'write' | 'manage'
-const ROLE_PERMISSIONS: Record<UserView['role'], Permission[]> = {
-  ADMINISTRATOR: ['read', 'write', 'manage'],
-  ACCOUNTANT: ['read', 'write', 'manage'],
-  BOOKKEEPER: ['read', 'write'],
-  READ_ONLY: ['read']
+function demoUsers(): UserRow[] {
+  return DEMO_USERS.map((u) => ({ ...u, active: true, createdAt: '2026-01-01T00:00:00.000Z' }))
 }
 
 function emptyStore(): Store {
-  return { companies: [], years: [], periods: [], audit: [], settings: {}, seq: 0 }
+  return { users: demoUsers(), companies: [], years: [], periods: [], audit: [], settings: {}, seq: 0 }
 }
 
 function load(): Store {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return { ...emptyStore(), ...(JSON.parse(raw) as Store) }
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<Store>
+      return { ...emptyStore(), ...saved, users: saved.users?.length ? saved.users : demoUsers() }
+    }
   } catch {
     // Unreadable data is replaced with a fresh demo below.
   }
@@ -154,9 +168,79 @@ function transaction<T>(fn: () => T): T {
   }
 }
 
+const toUserView = (u: UserRow): UserView => ({ id: u.id, username: u.username, displayName: u.displayName, role: u.role })
+const toAdminView = (u: UserRow): UserAdminView => ({ ...toUserView(u), active: u.active, hasPin: !!u.pinHash })
+
 function currentUser(): UserView {
   const id = db.settings.currentUserId
-  return DEMO_USERS.find((u) => u.id === id) ?? DEMO_USERS[0]
+  // A deactivated user falls back to the first active Administrator.
+  const u = db.users.find((x) => x.id === id && x.active) ?? db.users.find((x) => x.active && x.role === 'ADMINISTRATOR') ?? db.users[0]
+  return toUserView(u)
+}
+
+async function hashPin(pin: string, salt?: string): Promise<string> {
+  const s = salt ?? Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${s}:${pin}`))
+  return `${s}:${Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')}`
+}
+
+function userRecords(): UserRecord[] {
+  return db.users.map((u) => ({ id: u.id, username: u.username, displayName: u.displayName, role: u.role, active: u.active }))
+}
+
+async function saveUser(input: UserSaveInput): Promise<UserAdminView> {
+  const existing = input.id ? db.users.find((u) => u.id === input.id) : undefined
+  if (input.id && !existing) throw new AppError('NOT_FOUND', 'User not found')
+  const me = currentUser()
+  const next: UserRecord = { id: input.id ?? '__new__', username: input.username, displayName: input.displayName, role: input.role, active: existing?.active ?? true }
+  const problem = checkUserChange(userRecords(), next, me.id)
+  if (problem) throw new AppError('VALIDATION', problem)
+  const pinHash = input.pin ? await hashPin(input.pin) : undefined
+  return transaction(() => {
+    let row: UserRow
+    if (existing) {
+      row = db.users.find((u) => u.id === existing.id)!
+      const oldRole = row.role
+      Object.assign(row, { username: next.username, displayName: next.displayName, role: next.role })
+      const changes = [oldRole !== next.role ? `role ${ROLE_LABEL[oldRole]} → ${ROLE_LABEL[next.role]}` : '', input.pin ? 'PIN set' : input.pin === null ? 'PIN removed' : ''].filter(Boolean).join(', ')
+      if (pinHash) row.pinHash = pinHash
+      else if (input.pin === null) delete row.pinHash
+      writeAudit({ companyId: db.settings.activeCompanyId ?? null, action: 'UPDATE', entityType: 'User', entityId: row.id, summary: `Updated user ${row.displayName} (${row.username})${changes ? `: ${changes}` : ''}` })
+    } else {
+      row = { id: newId(), username: next.username, displayName: next.displayName, role: next.role, active: true, createdAt: new Date().toISOString(), ...(pinHash ? { pinHash } : {}) }
+      db.users.push(row)
+      writeAudit({ companyId: db.settings.activeCompanyId ?? null, action: 'CREATE', entityType: 'User', entityId: row.id, summary: `Added user ${row.displayName} (${row.username}): ${ROLE_LABEL[row.role]}${pinHash ? ', PIN set' : ''}` })
+    }
+    return toAdminView(row)
+  })
+}
+
+function setUserActive(userId: string, active: boolean): UserAdminView {
+  const user = db.users.find((u) => u.id === userId)
+  if (!user) throw new AppError('NOT_FOUND', 'User not found')
+  const problem = checkUserChange(userRecords(), { ...toUserView(user), active }, currentUser().id)
+  if (problem) throw new AppError('VALIDATION', problem)
+  return transaction(() => {
+    const row = db.users.find((u) => u.id === userId)!
+    row.active = active
+    writeAudit({ companyId: db.settings.activeCompanyId ?? null, action: 'UPDATE', entityType: 'User', entityId: row.id, summary: `${active ? 'Re-activated' : 'Deactivated'} user ${row.displayName}` })
+    return toAdminView(row)
+  })
+}
+
+async function switchUser(userId: string, pin?: string): Promise<void> {
+  const user = db.users.find((u) => u.id === userId && u.active)
+  if (!user) throw new AppError('NOT_FOUND', 'User not found')
+  const me = currentUser()
+  if (user.pinHash && me.id !== user.id) {
+    if (!pin) throw new AppError('FORBIDDEN', `Enter the PIN for ${user.displayName}`)
+    if ((await hashPin(pin, user.pinHash.split(':')[0])) !== user.pinHash) throw new AppError('FORBIDDEN', 'That PIN is not correct')
+  }
+  transaction(() => {
+    db.settings.currentUserId = user.id
+    db.seq += 1
+    db.audit.push({ id: newId(), seq: db.seq, companyId: db.settings.activeCompanyId ?? null, userName: user.displayName, action: 'SWITCH_USER', entityType: 'User', entityId: user.id, summary: `${me.displayName} switched user to ${user.displayName}`, createdAt: new Date().toISOString() })
+  })
 }
 
 function getSettings(): AppSettingsView {
@@ -438,21 +522,22 @@ const routes: { [C in IpcChannel]: { permission: Permission; handler: Handler } 
       return getSettings()
     }
   },
-  'users:list': { permission: 'read', handler: () => DEMO_USERS },
+  'users:list': { permission: 'read', handler: () => db.users.filter((u) => u.active).map(toAdminView) },
+  'users:listAll': { permission: 'admin', handler: () => db.users.map(toAdminView) },
+  'users:save': { permission: 'admin', handler: (i) => saveUser(i) },
+  'users:setActive': { permission: 'admin', handler: (i) => setUserActive(i.userId, i.active) },
+  // Switching user is always allowed (with the PIN, if the user has one) so a read-only user can switch back.
   'users:switch': {
     permission: 'read',
-    handler: (i) => {
-      if (!DEMO_USERS.some((u) => u.id === i.userId)) throw new AppError('NOT_FOUND', 'User not found')
-      transaction(() => {
-        db.settings.currentUserId = i.userId
-      })
+    handler: async (i) => {
+      await switchUser(i.userId, i.pin)
       return getSettings()
     }
   },
   'company:list': { permission: 'read', handler: (i) => listCompanies(i.includeArchived) },
   'company:get': { permission: 'read', handler: (i) => toCompanyDetail(requireCompany(i.id)) },
   'company:create': { permission: 'manage', handler: (i) => createCompany(i) },
-  'company:update': { permission: 'write', handler: (i) => updateCompany(i.id, i.data) },
+  'company:update': { permission: 'manage', handler: (i) => updateCompany(i.id, i.data) },
   'company:switch': {
     permission: 'read',
     handler: (i) => {
@@ -491,11 +576,11 @@ async function handle(channel: string, payload: unknown): Promise<IpcResult<unkn
     const input = ipcContract[c].input.parse(payload)
     const user = currentUser()
     const route = routes[c]
-    if (!ROLE_PERMISSIONS[user.role].includes(route.permission)) {
+    if (!roleCan(user.role, route.permission)) {
       throw new AppError('FORBIDDEN', `${user.displayName} does not have permission to do this. Switch to a user with more access.`)
     }
     // Return a copy so the page can never change stored data by accident.
-    return { ok: true, data: structuredClone(route.handler(input)) }
+    return { ok: true, data: structuredClone(await route.handler(input)) }
   } catch (err) {
     if (err instanceof ZodError) {
       const issues = err.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))

@@ -14,6 +14,7 @@ import {
   ShoppingCart,
   Truck,
   Users,
+  UserCog,
   Wallet,
   Briefcase,
   GraduationCap,
@@ -59,6 +60,7 @@ export type PageId =
   | 'currencies'
   | 'opening-balances'
   | 'credit-control'
+  | 'users'
 
 export interface ModuleDef {
   id: PageId
@@ -70,6 +72,8 @@ export interface ModuleDef {
   available: boolean
   purpose: string
   shortcut?: string
+  /** Shown only to users whose role has this permission (e.g. Users is for Administrators). */
+  requires?: 'admin'
 }
 
 export const MODULES: ModuleDef[] = [
@@ -79,6 +83,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'companies', label: 'Manage Companies', icon: Briefcase, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+4', purpose: 'Create, open, archive and restore companies.' },
   { id: 'invoice-layout', label: 'Invoice Layout', icon: LayoutTemplate, group: 'Company', release: 'v0.3.0', available: true, purpose: 'Logo, colour, bank details and footer for printed invoices.' },
   { id: 'opening-balances', label: 'Opening Balances', icon: Scale, group: 'Company', release: 'v0.3.0', available: true, purpose: 'Wizard for nominal, customer, supplier and bank opening balances, with a trial balance check.' },
+  { id: 'users', label: 'Users & Access', icon: UserCog, group: 'Company', release: 'v0.3.0', available: true, requires: 'admin', purpose: 'Add, edit and deactivate users, set their role (Administrator, Accountant, Bookkeeper, Read-only) and an optional PIN.' },
   { id: 'audit', label: 'Audit Trail', icon: ScrollText, group: 'Company', release: 'v0.1.0', available: true, shortcut: 'Alt+5', purpose: 'Every change made to the company, by whom and when.' },
   { id: 'customers', label: 'Customers', icon: Users, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Customer records, credit limits, statements and aged debtors (the sales ledger).' },
   { id: 'sales', label: 'Sales & Invoicing', icon: Receipt, group: 'Ledgers', release: 'v0.2.0', available: true, purpose: 'Sales invoices, credit notes, receipts, refunds and allocation.' },
@@ -100,7 +105,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'backup-import', label: 'Backup & Import', icon: DatabaseBackup, group: 'Tools', release: 'v0.3.0', available: true, purpose: 'Back up and restore the books as a JSON file; import customers, suppliers and products from CSV.' },
   { id: 'simulators', label: 'Simulated Services', icon: PlugZap, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'DEMO bank feeds, HMRC VAT and RTI submission simulators. Nothing is sent to real services.' },
   { id: 'practice', label: 'Practice Mode', icon: GraduationCap, group: 'Tools', release: 'v0.2.0', available: true, purpose: 'Assessed practice tasks with feedback checked against your real entries.' },
-  { id: 'settings', label: 'Settings', icon: Settings, group: 'Tools', release: 'v0.1.0', available: true, purpose: 'Beginner Mode, demo users, training data and application information.' },
+  { id: 'settings', label: 'Settings', icon: Settings, group: 'Tools', release: 'v0.1.0', available: true, purpose: 'Beginner Mode, departments, training data and application information.' },
   { id: 'help', label: 'Help & Glossary', icon: CircleHelp, group: 'Tools', release: 'v0.1.0', available: true, shortcut: 'F1', purpose: 'Accounting terms explained in plain English and keyboard shortcuts.' }
 ]
 

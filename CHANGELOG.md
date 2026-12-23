@@ -5,6 +5,15 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
 ## [Unreleased]
 
 ### Added
+- Users & Access (Administrators only): add, edit, deactivate and re-activate users, set their role
+  and an optional 4–6 digit PIN (stored as a salted hash; training app, no passwords). Roles:
+  Administrator (everything), Accountant (everything except users), Bookkeeper (ledgers and bank,
+  but no settings, period locking, year end or user management) and Read-only (view and reports).
+  The rules live in one shared module used by the desktop router, the web demo and the screens;
+  menus hide what the role cannot open and buttons are disabled for what it cannot do. Switch user
+  from the top-right menu (asks for the PIN when set); user changes and switches are audited, and
+  every posting already records its user. There is always an active Administrator, and you cannot
+  deactivate or demote yourself. Company details now need an Administrator or Accountant.
 - Departments everywhere: manage them (create, edit, make inactive) in Settings as well as Nominal
   Ledger → Departments; a Department column on recurring bank entries and journals (invoices, bills,
   credit notes, bank entries and journals already had one); the Budget vs Actual report can be

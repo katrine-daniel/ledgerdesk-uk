@@ -1,3 +1,4 @@
+import { roleCan } from '@shared/roles'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AppSettingsView, CompanyDetail, CompanySummary } from '@shared/ipc-contract'
 import { api, ApiError } from '../lib/api'
@@ -119,9 +120,7 @@ export function useBeginner(): boolean {
   return useApp().settings?.beginnerMode ?? true
 }
 
-export function useCan(permission: 'write' | 'manage'): boolean {
-  const role = useApp().settings?.currentUser.role
-  if (!role) return false
-  if (permission === 'write') return role !== 'READ_ONLY'
-  return role === 'ADMINISTRATOR' || role === 'ACCOUNTANT'
+/** Whether the current user's role allows an action: write (ledgers and bank), manage (settings, locking, year end) or admin (users). */
+export function useCan(permission: 'write' | 'manage' | 'admin'): boolean {
+  return roleCan(useApp().settings?.currentUser.role, permission)
 }
