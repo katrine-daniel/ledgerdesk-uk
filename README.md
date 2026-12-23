@@ -21,7 +21,7 @@ keeps its data in a SQLite file instead.
 | Desktop shell, navigation, tabs, quick search, shortcuts | ✅ |
 | Company setup wizard, editing, switching, archive/restore | ✅ |
 | Financial years, accounting periods, period locking | ✅ |
-| Audit trail, demo users and roles | ✅ |
+| Audit trail; Users & Access (Administrator, Accountant, Bookkeeper, Read-only) with optional PINs and switch user | ✅ |
 | Beginner Mode, info icons, tooltips, glossary | ✅ |
 | Chart of accounts, double-entry journals, reversals, account activity | ✅ |
 | Customers and suppliers, invoices, credit notes, payments, refunds, allocation, statements | ✅ |
@@ -30,17 +30,17 @@ keeps its data in a SQLite file instead.
 | Recurring entries, opening balances wizard, credit control letters, departments / cost centres | ✅ |
 | VAT return (nine boxes) for standard, cash and flat rate schemes (with the limited cost trader rule), domestic reverse charge, bad debt relief; VAT codes and rates | ✅ |
 | Trial balance, profit and loss, balance sheet, aged debtors and creditors, day books, budget vs actual (CSV and print) | ✅ |
-| Fixed assets and depreciation, accruals, prepayments, budgets, year end | ✅ |
+| Fixed assets and depreciation, accruals, prepayments, closing stock journal (periodic stock), budgets, year end | ✅ |
 | Training payroll (PAYE incl. Scottish and Welsh codes, NI, student loans, SSP, SMP, pension, payslips, P45/P60) | ✅ training only |
 | Simulated bank feed, HMRC VAT and RTI submissions | ✅ demo only, nothing is sent |
-| Backup and restore (JSON), CSV import of customers, suppliers and products | ✅ |
+| Backup and restore (JSON), CSV import of customers, suppliers, products and departments | ✅ |
 | Invoice layout (logo, colour, bank details, footer) and printable invoices | ✅ |
 | Multi-currency invoices, bills, receipts and payments with exchange gains and losses | ✅ |
 | Practice Mode tasks checked against your own entries | ✅ |
 
 Every figure comes from transactions posted in the company. The training company starts with empty
 books; Settings → Practice data → Load sample data fills it with a fictional, realistic dataset
-(customers, suppliers, products, invoices, bills and bank entries over several months), posted
+(customers, suppliers, departments, products, invoices, bills, bank entries and a closing stock journal over several months), posted
 through the same rules as your own entries. There are no dummy buttons or invented figures.
 
 The ledgers are kept per company in the app's local storage, in the web demo and in the desktop app
