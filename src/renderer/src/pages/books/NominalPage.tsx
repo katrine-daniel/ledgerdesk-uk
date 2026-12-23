@@ -359,7 +359,7 @@ function AccountActivity({ data }: { data: BooksData }) {
   )
 }
 
-function Departments({ data }: { data: BooksData }) {
+export function Departments({ data }: { data: BooksData }) {
   const { ctx } = useBooks()
   const { run } = useApp()
   const canManage = useCan('manage')
@@ -370,7 +370,7 @@ function Departments({ data }: { data: BooksData }) {
   return (
     <div className="flex h-full flex-col p-3">
       <BeginnerNote title="Departments (cost centres)">
-        A department is an optional label on a transaction line, for example RETAIL, ONLINE or INSTALL, so you can see the profit or loss of each part of the business. Once at least one department exists, a Department column appears on invoices, bills, bank entries and journals. Leave it blank for lines that belong to the whole business. Run the Profit and Loss report for one department from Reports.
+        A department is an optional label on a transaction line, for example RETAIL, ONLINE or INSTALL, so you can see the profit or loss of each part of the business. Once at least one department exists, a Department column appears on invoices, bills, credit notes, bank entries, journals and recurring entries. Leave it blank for lines that belong to the whole business. Run the Profit and Loss or Budget vs Actual report for one department from Reports. You can also manage departments in Settings, and import them from a CSV file in Backup & Import.
       </BeginnerNote>
       <div className="my-2 flex gap-1.5">
         <button className="btn btn-primary" disabled={!canManage} onClick={() => setEditing({ isNew: true, dept: { code: '', name: '', active: true } })}><Plus size={13} /> New department</button>

@@ -7,7 +7,7 @@ import { useApp, useCan } from '../../state/app-state'
 import { lineNet } from '../../books/engine'
 import { dueOccurrences, FREQUENCY_LABEL, nextDue, processRecurring, RECURRING_LABEL, saveRecurring, setRecurringActive, type RecurringInput } from '../../books/recurring'
 import type { BooksData, Frequency, RecurringEntry, RecurringKind } from '../../books/types'
-import { AccountSelect, BankSelect, ContactSelect, DateInput, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, today, ukDate, useBooks } from '../../books/ui'
+import { AccountSelect, BankSelect, ContactSelect, DateInput, DepartmentSelect, MoneyInput, NoCompany, ReportTable, SubTabs, VatSelect, money, today, ukDate, useBooks } from '../../books/ui'
 import { blankLine, fromStored, LineEditor, toStored, type EditLine } from './LineEditor'
 
 type Tab = 'list' | 'form' | 'process'
@@ -88,8 +88,8 @@ function RecurringList({ data, onEdit }: { data: BooksData; onEdit: (e: Recurrin
   )
 }
 
-interface BankLine { accountCode: string; description: string; net: Pence | null; vatCode: string }
-interface JLine { accountCode: string; description: string; debit: Pence | null; credit: Pence | null }
+interface BankLine { accountCode: string; description: string; net: Pence | null; vatCode: string; departmentCode?: string }
+interface JLine { accountCode: string; description: string; debit: Pence | null; credit: Pence | null; departmentCode?: string }
 
 function RecurringForm({ data, entry, onDone }: { data: BooksData; entry: RecurringEntry | null; onDone: () => void }) {
   const { ctx } = useBooks()
@@ -108,9 +108,10 @@ function RecurringForm({ data, entry, onDone }: { data: BooksData; entry: Recurr
   const side = kind === 'SI' ? 'SALES' : 'PURCHASES'
   const [itemLines, setItemLines] = useState<EditLine[]>(entry?.itemLines?.map(fromStored) ?? [blankLine(side, vatOn)])
   const [bankLines, setBankLines] = useState<BankLine[]>(entry?.bankLines?.map((l) => ({ ...l, net: l.net })) ?? [{ accountCode: '', description: '', net: null, vatCode: vatOn ? 'S' : 'O' }])
-  const [jLines, setJLines] = useState<JLine[]>(entry?.journalLines?.map((l) => ({ accountCode: l.accountCode, description: l.description ?? '', debit: l.debit || null, credit: l.credit || null })) ?? [{ accountCode: '', description: '', debit: null, credit: null }, { accountCode: '', description: '', debit: null, credit: null }])
+  const [jLines, setJLines] = useState<JLine[]>(entry?.journalLines?.map((l) => ({ accountCode: l.accountCode, description: l.description ?? '', debit: l.debit || null, credit: l.credit || null, departmentCode: l.departmentCode })) ?? [{ accountCode: '', description: '', debit: null, credit: null }, { accountCode: '', description: '', debit: null, credit: null }])
   const contact = data.contacts.find((c) => c.id === contactId)
   const locked = !!entry && entry.postedCount > 0
+  const depts = data.departments.some((x) => x.active)
   const jDr = sumPence(jLines.map((l) => l.debit ?? 0))
   const jCr = sumPence(jLines.map((l) => l.credit ?? 0))
   const controls = data.accounts.filter((a) => a.system === 'DEBTORS' || a.system === 'CREDITORS').map((a) => a.code)
@@ -119,8 +120,8 @@ function RecurringForm({ data, entry, onDone }: { data: BooksData; entry: Recurr
     if (!ctx) return
     const base: RecurringInput = { id: entry?.id, kind, name, frequency, startDate, endDate: endDate || undefined, reference, description }
     if (kind === 'SI' || kind === 'PI') Object.assign(base, { contactId, itemLines: toStored(itemLines) })
-    else if (kind === 'JOURNAL') Object.assign(base, { journalLines: jLines.filter((l) => l.accountCode).map((l) => ({ accountCode: l.accountCode, description: l.description, debit: l.debit ?? 0, credit: l.credit ?? 0 })) })
-    else Object.assign(base, { bankCode, bankLines: bankLines.filter((l) => l.accountCode && l.net).map((l) => ({ accountCode: l.accountCode, description: l.description, net: l.net ?? 0, vatCode: vatOn ? l.vatCode : 'O' })) })
+    else if (kind === 'JOURNAL') Object.assign(base, { journalLines: jLines.filter((l) => l.accountCode).map((l) => ({ accountCode: l.accountCode, description: l.description, debit: l.debit ?? 0, credit: l.credit ?? 0, ...(l.departmentCode ? { departmentCode: l.departmentCode } : {}) })) })
+    else Object.assign(base, { bankCode, bankLines: bankLines.filter((l) => l.accountCode && l.net).map((l) => ({ accountCode: l.accountCode, description: l.description, net: l.net ?? 0, vatCode: vatOn ? l.vatCode : 'O', ...(l.departmentCode ? { departmentCode: l.departmentCode } : {}) })) })
     if (await run(() => saveRecurring(ctx, base), 'Recurring entry saved')) onDone()
   }
 
@@ -164,13 +165,14 @@ function RecurringForm({ data, entry, onDone }: { data: BooksData; entry: Recurr
       {(kind === 'BANK_PAYMENT' || kind === 'BANK_RECEIPT') && (
         <div className="panel">
           <ReportTable
-            head={['Account', 'Details', 'Net', ...(vatOn ? ['VAT code'] : []), '']}
-            align={['l', 'l', 'r', 'l', 'l']}
+            head={['Account', 'Details', 'Net', ...(vatOn ? ['VAT code'] : []), ...(depts ? ['Department'] : []), '']}
+            align={['l', 'l', 'r', ...(vatOn ? ['l' as const] : []), ...(depts ? ['l' as const] : []), 'l']}
             rows={bankLines.map((l, i) => [
               <AccountSelect key="a" data={data} value={l.accountCode} onChange={(v) => setBankLines((ls) => ls.map((x, j) => (j === i ? { ...x, accountCode: v } : x)))} filter={(a) => a.group !== 'BANK' && !controls.includes(a.code)} />,
               <input key="d" className="input" value={l.description} onChange={(e) => setBankLines((ls) => ls.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />,
               <MoneyInput key="n" value={l.net} onChange={(v) => setBankLines((ls) => ls.map((x, j) => (j === i ? { ...x, net: v } : x)))} />,
               ...(vatOn ? [<VatSelect key="v" data={data} value={l.vatCode} onChange={(v) => setBankLines((ls) => ls.map((x, j) => (j === i ? { ...x, vatCode: v } : x)))} />] : []),
+              ...(depts ? [<DepartmentSelect key="dp" data={data} value={l.departmentCode ?? ''} onChange={(v) => setBankLines((ls) => ls.map((x, j) => (j === i ? { ...x, departmentCode: v || undefined } : x)))} />] : []),
               <button key="x" className="text-slate-400 hover:text-red-700 disabled:opacity-30" disabled={bankLines.length === 1} onClick={() => setBankLines((ls) => ls.filter((_, j) => j !== i))} aria-label="Remove line"><Trash2 size={13} /></button>
             ])}
           />
@@ -181,16 +183,17 @@ function RecurringForm({ data, entry, onDone }: { data: BooksData; entry: Recurr
       {kind === 'JOURNAL' && (
         <div className="panel">
           <ReportTable
-            head={['Account', 'Details', 'Debit', 'Credit', '']}
-            align={['l', 'l', 'r', 'r', 'l']}
+            head={['Account', 'Details', 'Debit', 'Credit', ...(depts ? ['Department'] : []), '']}
+            align={['l', 'l', 'r', 'r', ...(depts ? ['l' as const] : []), 'l']}
             rows={jLines.map((l, i) => [
               <AccountSelect key="a" data={data} value={l.accountCode} onChange={(v) => setJLines((ls) => ls.map((x, j) => (j === i ? { ...x, accountCode: v } : x)))} filter={(a) => !controls.includes(a.code)} />,
               <input key="d" className="input" value={l.description} onChange={(e) => setJLines((ls) => ls.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />,
               <MoneyInput key="dr" value={l.debit} onChange={(v) => setJLines((ls) => ls.map((x, j) => (j === i ? { ...x, debit: v, credit: v ? null : x.credit } : x)))} />,
               <MoneyInput key="cr" value={l.credit} onChange={(v) => setJLines((ls) => ls.map((x, j) => (j === i ? { ...x, credit: v, debit: v ? null : x.debit } : x)))} />,
+              ...(depts ? [<DepartmentSelect key="dp" data={data} value={l.departmentCode ?? ''} onChange={(v) => setJLines((ls) => ls.map((x, j) => (j === i ? { ...x, departmentCode: v || undefined } : x)))} />] : []),
               <button key="x" className="text-slate-400 hover:text-red-700 disabled:opacity-30" disabled={jLines.length <= 2} onClick={() => setJLines((ls) => ls.filter((_, j) => j !== i))} aria-label="Remove line"><Trash2 size={13} /></button>
             ])}
-            foot={['', jDr === jCr ? 'Balanced' : `Out by ${money(Math.abs(jDr - jCr))}`, money(jDr), money(jCr), '']}
+            foot={['', jDr === jCr ? 'Balanced' : `Out by ${money(Math.abs(jDr - jCr))}`, money(jDr), money(jCr), ...(depts ? [''] : []), '']}
           />
           <div className="border-t border-slate-200 p-2"><button className="btn" onClick={() => setJLines((ls) => [...ls, { accountCode: '', description: '', debit: null, credit: null }])}><Plus size={13} /> Add line</button></div>
         </div>

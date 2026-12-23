@@ -3,6 +3,7 @@
  * journals that repeat weekly, monthly, quarterly or yearly. Nothing posts automatically: the
  * "Process recurring entries" screen lists what is due and posts it when you confirm.
  */
+import { requireDepartment } from './departments'
 import { parseIso, toIso } from '@shared/dates'
 import { BooksError, changeBooks, newId } from './store'
 import { addDays, assertOpen, audit, bankEntryInside, can, createItemInside, ITEM_INFO, journalInside, requireAccount, type BooksCtx } from './engine'
@@ -74,6 +75,7 @@ function validate(d: BooksData, e: RecurringInput): void {
       if (!l.description.trim()) throw new BooksError('Every line needs a description')
       if (!Number.isInteger(l.quantity) || l.quantity <= 0) throw new BooksError('Quantity must be more than zero')
       requireAccount(d, l.accountCode)
+      requireDepartment(d, l.departmentCode)
     }
   } else if (e.kind === 'JOURNAL') {
     const lines = e.journalLines ?? []
@@ -81,12 +83,12 @@ function validate(d: BooksData, e: RecurringInput): void {
     const dr = lines.reduce((s, l) => s + l.debit, 0)
     const cr = lines.reduce((s, l) => s + l.credit, 0)
     if (dr !== cr) throw new BooksError(`The journal does not balance: debits ${(dr / 100).toFixed(2)}, credits ${(cr / 100).toFixed(2)}`)
-    lines.forEach((l) => requireAccount(d, l.accountCode))
+    lines.forEach((l) => { requireAccount(d, l.accountCode); requireDepartment(d, l.departmentCode) })
   } else {
     if (!d.accounts.some((a) => a.code === e.bankCode && a.group === 'BANK')) throw new BooksError('Choose a bank account')
     if (!e.description.trim()) throw new BooksError('Enter who is paid or who pays')
     if (!e.bankLines?.some((l) => l.net > 0)) throw new BooksError('Enter at least one amount')
-    e.bankLines.forEach((l) => requireAccount(d, l.accountCode))
+    e.bankLines.forEach((l) => { requireAccount(d, l.accountCode); requireDepartment(d, l.departmentCode) })
   }
 }
 

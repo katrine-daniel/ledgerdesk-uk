@@ -57,7 +57,7 @@ export function ReportsPage() {
           <div className="flex gap-3">
             {meta.range && <Field label="From"><DateInput value={from} onChange={setFrom} /></Field>}
             <Field label={meta.range ? 'To' : 'As at'}><DateInput value={to} onChange={setTo} /></Field>
-            {report === 'pl' && data.departments.length > 0 && (
+            {(report === 'pl' || report === 'budget') && data.departments.length > 0 && (
               <Field label="Department" info="department">
                 <select className="input w-56" value={dept} onChange={(e) => setDept(e.target.value)}>
                   <option value="">All departments (whole business)</option>
@@ -66,11 +66,12 @@ export function ReportsPage() {
                 </select>
               </Field>
             )}
+            {report === 'budget' && dept && <p className="self-end pb-1 text-[12px] text-slate-500">Actuals are for this department only; budgets are set for the whole business.</p>}
           </div>
           <PrintArea>
             <div className="mb-2">
               <div className="text-[15px] font-semibold text-navy-900">{company.name}</div>
-              <div className="text-[12.5px] text-slate-600">{meta.label} {meta.range ? `${ukDate(from)} to ${ukDate(to)}` : `as at ${ukDate(to)}`}{report === 'pl' && deptName ? ` · Department: ${dept === NO_DEPARTMENT ? '' : `${dept} `}${deptName}` : ''}</div>
+              <div className="text-[12.5px] text-slate-600">{meta.label} {meta.range ? `${ukDate(from)} to ${ukDate(to)}` : `as at ${ukDate(to)}`}{(report === 'pl' || report === 'budget') && deptName ? ` · Department: ${dept === NO_DEPARTMENT ? '' : `${dept} `}${deptName}` : ''}</div>
             </div>
             <div className="panel">{built.view}</div>
           </PrintArea>
@@ -156,7 +157,7 @@ function build(data: BooksData, id: ReportId, from: string, to: string, dept?: s
       }
     }
     case 'budget': {
-      const rows = budgetVsActual(data, from, to)
+      const rows = budgetVsActual(data, from, to, dept)
       const head = ['Code', 'Account', 'Budget', 'Actual', 'Variance']
       return {
         view: <ReportTable head={head} align={['l', 'l', 'r', 'r', 'r']} rows={rows.map((r) => [r.account.code, r.account.name, money(r.budget), money(r.actual), <span key="v" className={r.variance === 0 ? '' : (r.account.type === 'EXPENSE') === r.variance > 0 ? 'text-red-700' : 'text-emerald-700'}>{money(r.variance)}</span>])} />,

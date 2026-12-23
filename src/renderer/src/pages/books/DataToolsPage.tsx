@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Download, FileUp, Upload } from 'lucide-react'
 import { BeginnerNote, Confirm, PageHeader } from '../../components/ui'
 import { useApp, useCan } from '../../state/app-state'
-import { backupFileName, csvTemplate, importColumns, importCsv, makeBackup, parseBackup, previewContacts, previewProducts, restoreBackup, summarise, type BackupFile, type ImportKind, type ImportPreview } from '../../books/dataio'
+import { backupFileName, csvTemplate, importColumns, importCsv, makeBackup, parseBackup, previewImport, restoreBackup, summarise, type BackupFile, type ImportKind, type ImportPreview } from '../../books/dataio'
 import { BooksError } from '../../books/store'
 import type { BooksData } from '../../books/types'
 import { NoCompany, SubTabs, today, ukDate, useBooks } from '../../books/ui'
@@ -118,7 +118,7 @@ function Restore() {
   )
 }
 
-const KIND_LABEL: Record<ImportKind, string> = { CUSTOMER: 'Customers', SUPPLIER: 'Suppliers', PRODUCT: 'Products' }
+const KIND_LABEL: Record<ImportKind, string> = { CUSTOMER: 'Customers', SUPPLIER: 'Suppliers', PRODUCT: 'Products', DEPARTMENT: 'Departments' }
 
 function ImportCsv({ data }: { data: BooksData }) {
   const { ctx } = useBooks()
@@ -132,7 +132,7 @@ function ImportCsv({ data }: { data: BooksData }) {
   let problem = ''
   if (text) {
     try {
-      preview = kind === 'PRODUCT' ? previewProducts(data, text) : previewContacts(data, kind, text)
+      preview = previewImport(data, kind, text)
     } catch (e) {
       problem = e instanceof Error ? e.message : String(e)
     }

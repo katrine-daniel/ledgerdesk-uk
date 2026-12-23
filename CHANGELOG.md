@@ -5,6 +5,11 @@ All notable changes to LedgerDesk UK are recorded here. Versions follow the mile
 ## [Unreleased]
 
 ### Added
+- Departments everywhere: manage them (create, edit, make inactive) in Settings as well as Nominal
+  Ledger → Departments; a Department column on recurring bank entries and journals (invoices, bills,
+  credit notes, bank entries and journals already had one); the Budget vs Actual report can be
+  filtered by department like the Profit and Loss; departments can be imported from CSV in
+  Backup & Import (and are in every backup); the sample data has three departments.
 - Closing stock journal (Sage-style periodic stock): Accountant Tools → Stock journal, and a step on
   the Year end tab. Posts Dr 1000 Stock / Cr 5201 Closing stock at a period end, using the Products
   stock valuation (or an overridden value with a note), and carries it forward the next day as

@@ -10,7 +10,8 @@ import { normaliseBooks } from './defaults'
 import { audit, can, emptyContact, type BooksCtx } from './engine'
 import { emptyProduct } from './stock'
 import { BooksError, changeBooks, newId, readBooks } from './store'
-import type { BooksData, Contact, ContactKind, Product, ProductType } from './types'
+import type { BooksData, Contact, ContactKind, Department, Product, ProductType } from './types'
+import { DEPT_CODE } from './departments'
 
 export const BACKUP_FORMAT = 'ledgerdesk-uk-books'
 
@@ -129,7 +130,7 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((c) => c.trim() !== ''))
 }
 
-export type ImportKind = 'CUSTOMER' | 'SUPPLIER' | 'PRODUCT'
+export type ImportKind = 'CUSTOMER' | 'SUPPLIER' | 'PRODUCT' | 'DEPARTMENT'
 
 interface Column {
   key: string
@@ -168,13 +169,20 @@ const PRODUCT_COLUMNS: Column[] = [
   { key: 'reorderQuantity', label: 'Re-order quantity', names: ['re-order quantity', 'reorder quantity'] }
 ]
 
-export const importColumns = (kind: ImportKind): Column[] => (kind === 'PRODUCT' ? PRODUCT_COLUMNS : CONTACT_COLUMNS)
+const DEPARTMENT_COLUMNS: Column[] = [
+  { key: 'code', label: 'Department code', names: ['department code', 'code', 'department', 'cost centre'], required: true },
+  { key: 'name', label: 'Name', names: ['name', 'department name', 'description'], required: true }
+]
+
+export const importColumns = (kind: ImportKind): Column[] => (kind === 'PRODUCT' ? PRODUCT_COLUMNS : kind === 'DEPARTMENT' ? DEPARTMENT_COLUMNS : CONTACT_COLUMNS)
 
 /** A CSV template with the headings and one example row. */
 export function csvTemplate(kind: ImportKind): string {
   const head = importColumns(kind).map((c) => c.label)
   const example =
-    kind === 'PRODUCT'
+    kind === 'DEPARTMENT'
+      ? ['ONLINE', 'Online shop']
+      : kind === 'PRODUCT'
       ? ['LAMP-01', 'LED desk lamp', 'Stock item', 'each', '34.99', '18.00', 'S', '4000', '5000', '5', '10']
       : kind === 'CUSTOMER'
         ? ['GREEN01', 'Greenway Cafe Ltd', 'Sam Green', '1 High Street', '', 'Leicester', 'LE1 1AA', 'accounts@greenway.example', '0116 000 0000', '', '2500.00', '30', '4000']
@@ -346,19 +354,53 @@ export function previewProducts(d: BooksData, text: string): ImportPreview<Produ
   return { records, skipped, errors }
 }
 
+/** Check a departments CSV against the books without changing anything. */
+export function previewDepartments(d: BooksData, text: string): ImportPreview<Department> {
+  const rows = parseCsv(text)
+  if (rows.length < 2) throw new BooksError('The file needs a heading row and at least one data row.')
+  const { index, missing } = mapHeader(rows[0], DEPARTMENT_COLUMNS)
+  if (missing.length) throw new BooksError(`Missing column(s): ${missing.join(', ')}. Download the template to see the headings.`)
+  const get = (r: string[], k: string) => (index[k] === undefined ? '' : (r[index[k]] ?? '').trim())
+  const errors: string[] = []
+  const skipped: string[] = []
+  const records: Department[] = []
+  const seen = new Set<string>()
+  rows.slice(1).forEach((r, i) => {
+    const row = i + 2
+    const code = get(r, 'code').toUpperCase()
+    const name = get(r, 'name')
+    if (!DEPT_CODE.test(code)) return void errors.push(`Row ${row}: department code "${code}" must be 1 to 10 letters, digits or dashes`)
+    if (!name) return void errors.push(`Row ${row}: name is missing`)
+    if (seen.has(code)) return void errors.push(`Row ${row}: department code ${code} appears twice in the file`)
+    seen.add(code)
+    if (d.departments.some((x) => x.code === code)) return void skipped.push(`${code} ${name} (already exists)`)
+    records.push({ code, name, active: true })
+  })
+  return { records, skipped, errors }
+}
+
+export function previewImport(d: BooksData, kind: ImportKind, text: string): ImportPreview<Contact | Product | Department> {
+  if (kind === 'PRODUCT') return previewProducts(d, text)
+  if (kind === 'DEPARTMENT') return previewDepartments(d, text)
+  return previewContacts(d, kind, text)
+}
+
 /** Import every new row of a CSV, or nothing if any row has a problem. Returns the number added. */
 export async function importCsv(ctx: BooksCtx, kind: ImportKind, text: string): Promise<{ added: number; skipped: string[] }> {
-  can(ctx, 'write')
+  can(ctx, kind === 'DEPARTMENT' ? 'manage' : 'write')
   const now = new Date().toISOString()
   const result = changeBooks(ctx.company.id, (d) => {
-    const preview = kind === 'PRODUCT' ? previewProducts(d, text) : previewContacts(d, kind, text)
+    const preview = previewImport(d, kind, text)
     if (preview.errors.length) throw new BooksError(`Nothing was imported. Fix these rows and try again: ${preview.errors.slice(0, 5).join('; ')}${preview.errors.length > 5 ? `; and ${preview.errors.length - 5} more` : ''}`)
     if (!preview.records.length) throw new BooksError('Nothing to import: every row in the file already exists.')
     if (kind === 'PRODUCT') d.products.push(...(preview.records as Product[]).map((p) => ({ ...p, id: newId(), createdAt: now })))
-    else d.contacts.push(...(preview.records as Contact[]).map((c) => ({ ...c, id: newId(), createdAt: now })))
+    else if (kind === 'DEPARTMENT') {
+      d.departments.push(...(preview.records as Department[]))
+      d.departments.sort((a, b) => a.code.localeCompare(b.code))
+    } else d.contacts.push(...(preview.records as Contact[]).map((c) => ({ ...c, id: newId(), createdAt: now })))
     return { added: preview.records.length, skipped: preview.skipped }
   })
-  const what = kind === 'PRODUCT' ? 'product(s)' : kind === 'CUSTOMER' ? 'customer(s)' : 'supplier(s)'
-  await audit(ctx, 'IMPORT', kind === 'PRODUCT' ? 'Product' : kind === 'CUSTOMER' ? 'Customer' : 'Supplier', `Imported ${result.added} ${what} from a CSV file${result.skipped.length ? `, skipped ${result.skipped.length} that already existed` : ''}`)
+  const what = { PRODUCT: 'product(s)', CUSTOMER: 'customer(s)', SUPPLIER: 'supplier(s)', DEPARTMENT: 'department(s)' }[kind]
+  await audit(ctx, 'IMPORT', { PRODUCT: 'Product', CUSTOMER: 'Customer', SUPPLIER: 'Supplier', DEPARTMENT: 'Department' }[kind], `Imported ${result.added} ${what} from a CSV file${result.skipped.length ? `, skipped ${result.skipped.length} that already existed` : ''}`)
   return result
 }

@@ -1,12 +1,13 @@
 /**
  * Optional sample data for the training company: a realistic, fictional set of customers,
- * suppliers, products, invoices, bills, receipts, payments and bank entries spread over up to six
+ * suppliers, departments, products, invoices, bills, receipts, payments and bank entries spread over up to six
  * months, so reports and screens have something to show. Every entry is posted through the normal
  * engine (double entry, VAT, stock, period locks and the Audit Trail), exactly as if typed in.
  */
 import { addDays, bankEntry, createItem, emptyContact, saveContact, type BooksCtx } from './engine'
 import { adjustStock, emptyProduct, postClosingStock, saveProduct, stockValuation } from './stock'
 import { BooksError, readBooks } from './store'
+import { saveDepartment } from './departments'
 import type { Contact, Product } from './types'
 
 export function canLoadSample(ctx: BooksCtx): string | null {
@@ -55,6 +56,11 @@ export async function loadSampleData(ctx: BooksCtx, today: string): Promise<numb
   const van = await contact('SUPPLIER', 'VAN01', 'Swift Van Hire', { addressLine1: '3 Ring Road', town: 'Leicester', postcode: 'LE4 9HA', paymentTermsDays: 14, defaultAccount: '6300' })
   const power = await contact('SUPPLIER', 'POWER01', 'Eastgate Energy', { addressLine1: 'PO Box 220', town: 'Birmingham', postcode: 'B1 1AA', paymentTermsDays: 14, defaultAccount: '6110' })
 
+  await saveDepartment(ctx, { code: 'FURN', name: 'Office furniture', active: true }, true)
+  await saveDepartment(ctx, { code: 'STAT', name: 'Stationery supplies', active: true }, true)
+  await saveDepartment(ctx, { code: 'INSTALL', name: 'Delivery and installation', active: true }, true)
+  const deptFor = (p: Product) => (p.code.startsWith('A4') ? 'STAT' : p.type === 'SERVICE' ? 'INSTALL' : 'FURN')
+
   const product = (p: Partial<Product>) => saveProduct(ctx, { ...emptyProduct(), vatCode: vat, ...p })
   const chair = await product({ code: 'CHAIR-ERG', description: 'Ergonomic office chair', salesPrice: 18500, costPrice: 9500, reorderLevel: 500, reorderQuantity: 1000 })
   const desk = await product({ code: 'DESK-140', description: 'Desk 140cm, oak effect', salesPrice: 29900, costPrice: 16000, reorderLevel: 300, reorderQuantity: 500 })
@@ -66,13 +72,13 @@ export async function loadSampleData(ctx: BooksCtx, today: string): Promise<numb
   await adjustStock(ctx, { productId: paperBox.id, date: first, type: 'OPENING', quantity: 5000, unitCost: 1300, reason: 'Opening stock count' })
   posted += 3
 
-  const line = (p: Product, qty: number, side: 'S' | 'P' = 'S') => ({ productId: p.id, description: p.description, quantity: qty * 100, unitPrice: side === 'S' ? p.salesPrice : p.costPrice, accountCode: side === 'S' ? p.salesAccount : p.purchaseAccount, vatCode: vat })
+  const line = (p: Product, qty: number, side: 'S' | 'P' = 'S') => ({ productId: p.id, description: p.description, quantity: qty * 100, unitPrice: side === 'S' ? p.salesPrice : p.costPrice, accountCode: side === 'S' ? p.salesAccount : p.purchaseAccount, vatCode: vat, departmentCode: deptFor(p) })
   const sale = async (c: Contact, date: string, lines: ReturnType<typeof line>[], ref = '') => {
     if (!due(date)) return null
     posted++
     return createItem(ctx, { kind: 'SI', contactId: c.id, date, reference: ref, description: '', lines })
   }
-  const bill = async (s: Contact, date: string, ref: string, lines: { productId?: string; description: string; quantity: number; unitPrice: number; accountCode: string; vatCode: string }[]) => {
+  const bill = async (s: Contact, date: string, ref: string, lines: { productId?: string; description: string; quantity: number; unitPrice: number; accountCode: string; vatCode: string; departmentCode?: string }[]) => {
     if (!due(date)) return null
     posted++
     return createItem(ctx, { kind: 'PI', contactId: s.id, date, reference: ref, description: '', lines })
@@ -111,7 +117,7 @@ export async function loadSampleData(ctx: BooksCtx, today: string): Promise<numb
     // Regular bank items.
     await bank('PAYMENT', on(m, 1), 'Rent – Meridian Trade Park', '6100', 65000, 'E')
     await bank('PAYMENT', on(m, 28), 'Bank charges', '6800', 1850, 'E')
-    const b4 = i % 2 === 1 ? await bill(van, on(m, 15), `SVH-${560 + i}`, [{ description: 'Van hire for deliveries', quantity: 100, unitPrice: 9500, accountCode: '6300', vatCode: vat }]) : null
+    const b4 = i % 2 === 1 ? await bill(van, on(m, 15), `SVH-${560 + i}`, [{ description: 'Van hire for deliveries', quantity: 100, unitPrice: 9500, accountCode: '6300', vatCode: vat, departmentCode: 'INSTALL' }]) : null
     // Money in and out: older months are settled, the last month is left open so aged reports have data.
     if (!last) {
       await receive(brightside, on(months[i + 1], 5), s1)

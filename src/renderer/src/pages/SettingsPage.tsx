@@ -7,6 +7,7 @@ import { forgetBooks } from '../books/store'
 import { useBooks } from '../books/ui'
 import { canLoadSample, loadSampleData } from '../books/sample'
 import { todayIso } from '@shared/dates'
+import { Departments } from './books/NominalPage'
 
 export function SettingsPage() {
   const { settings, refresh, run } = useApp()
@@ -14,7 +15,7 @@ export function SettingsPage() {
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const [confirmSample, setConfirmSample] = useState(false)
-  const { ctx } = useBooks()
+  const { ctx, data } = useBooks()
   const sampleBlocked = ctx ? canLoadSample(ctx) : 'Open the training company first.'
   useEffect(() => {
     void api('app:info').then(setInfo).catch(() => undefined)
@@ -57,12 +58,21 @@ export function SettingsPage() {
           </div>
           <div className="flex items-center justify-between gap-4 p-3 text-[12.5px]">
             <p>
-              Fill the empty training company with a realistic <b>sample dataset</b>: 4 customers, 4 suppliers, 4 products with opening stock, and up to six months of invoices, bills, receipts, payments and bank entries, some left unpaid so the aged reports and credit control have something to show. Everything is posted through the normal screens' rules and appears in the Audit Trail.
+              Fill the empty training company with a realistic <b>sample dataset</b>: 4 customers, 4 suppliers, 3 departments, 4 products with opening stock, and up to six months of invoices, bills, receipts, payments and bank entries, some left unpaid so the aged reports and credit control have something to show. It ends with a closing stock journal at the last month end. Everything is posted through the normal screens' rules and appears in the Audit Trail.
               {sampleBlocked && <span className="block text-slate-500">{sampleBlocked}</span>}
             </p>
             <button className="btn shrink-0" disabled={!canManage || !!sampleBlocked} onClick={() => setConfirmSample(true)}>Load sample data</button>
           </div>
         </section>
+
+        {data && (
+          <section className="panel">
+            <div className="panel-title">Departments / cost centres <InfoTip topic="department" /></div>
+            <div className="h-80">
+              <Departments data={data} />
+            </div>
+          </section>
+        )}
 
         <section className="panel">
           <div className="panel-title">About</div>
